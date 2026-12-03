@@ -147,3 +147,24 @@ def validate_splits(
         raise AssertionError(
             f"Classes with < 3 groups must go to train only; sample: {sample}"
         )
+
+
+def compute_class_confidence(
+    group_ids: Sequence[str],
+    labels: Sequence[Any],
+    min_groups: int = 10,
+) -> dict[Any, str]:
+    """Return 'low' for classes with fewer than min_groups unique groups, else 'normal'."""
+    if len(group_ids) != len(labels):
+        raise ValueError(
+            f"group_ids and labels must have the same length (got {len(group_ids)} and "
+            f"{len(labels)})."
+        )
+    class_groups: dict[Any, set[str]] = defaultdict(set)
+    for gid, label in zip(group_ids, labels, strict=True):
+        class_groups[label].add(gid)
+
+    return {
+        label: ("low" if len(groups) < min_groups else "normal")
+        for label, groups in class_groups.items()
+    }

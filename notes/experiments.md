@@ -24,4 +24,13 @@
 - **Result:** At `(20, 250)`, `1.82%` matched rate over `13,194` proxy photos yields ~`240` estimated leaked photos (`0.44%` of 54,305), passing the `0.5%` guardrail while keeping blocks splittable.
 - **Next step:** Re-run `scripts/make_splits.py` on Kaggle to generate `manifests/splits_v2.csv` and `manifests/splits_v2_meta.json`, inspect any class share warnings, and commit the generated manifests.
 
+## 2026-12-03 — Per-class cap override, two-part leakage, and class_confidence
+
+- **Date:** 2026-12-03
+- **Goal:** Make `Grape___healthy` and `Tomato___Tomato_mosaic_virus` splittable without inflating the headline leakage estimate, and flag low-group-count and unnumbered classes.
+- **Setup:** Measured on Kaggle at `(gap=20, max_block=250)`: `est_leaked_pct_all = 0.4769%` (~259 photos), matched leakage rate `1.9627%`; `Grape___healthy` and `Tomato___Tomato_mosaic_virus` had 2 groups each (`train`-only), `Corn___Common_rust_` had 5, `Tomato___Target_Spot` had 8; 8 classes had zero verified photos (7,887 photos). Added `CLASS_MAX_BLOCK_OVERRIDE` (`100` for the two 2-group classes), two-part leakage reporting (`headline` vs `override` vs `all_in`, guardrail on `headline <= 0.5%`), `class_confidence` (`"low"` if `< 10` groups), and per-class unnumbered / singleton proxy group diagnostics.
+- **Result:** Corrected headroom calculation (only ~12 photos below 0.5%, not ~25) and separated override classes in leakage reporting so `headline` stays governed by the 250-cap rate while `all_in` warns if > 0.5%.
+- **Next step:** Run `scripts/make_splits.py` on Kaggle to generate `manifests/splits_v2.csv` and `manifests/splits_v2_meta.json`, verify `class_confidence` and leakage outputs, and commit the manifests.
+
+
 

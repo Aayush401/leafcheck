@@ -6,7 +6,12 @@ from collections import defaultdict
 
 import pytest
 
-from leafcheck.splits import SPLIT_NAMES, make_group_split, validate_splits
+from leafcheck.splits import (
+    SPLIT_NAMES,
+    compute_class_confidence,
+    make_group_split,
+    validate_splits,
+)
 
 
 def _build_fake_dataset(
@@ -160,3 +165,11 @@ def test_validate_splits_rejects_small_class_outside_train() -> None:
             labels=["Tiny", "Tiny"],
             splits=["train", "val"],
         )
+
+
+def test_class_confidence_low_below_ten_groups() -> None:
+    """Classes with fewer than 10 groups get 'low' confidence; >= 10 get 'normal'."""
+    group_ids = [f"low_g{i}" for i in range(9)] + [f"norm_g{i}" for i in range(10)]
+    labels = ["LowClass"] * 9 + ["NormalClass"] * 10
+    confidence = compute_class_confidence(group_ids, labels, min_groups=10)
+    assert confidence == {"LowClass": "low", "NormalClass": "normal"}

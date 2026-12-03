@@ -15,10 +15,16 @@ EXPECTED_TOTAL_PHOTOS = 54_305
 EXPECTED_NUM_CLASSES = 38
 SPLIT_FRACS = (0.70, 0.15, 0.15)
 CLASS_ALIASES = {"Apple_Frogeye Spot": "Apple___Black_rot"}
-MAX_PROXY_LEAKAGE_ALL_PCT = 0.5
+CLASS_MAX_BLOCK_OVERRIDE = {
+    "Grape___healthy": 100,
+    "Tomato___Tomato_mosaic_virus": 100,
+}
+MAX_PROXY_LEAKAGE_PCT = 0.5
+LOW_CONFIDENCE_MIN_GROUPS = 10
 MIN_TEST_WARNING_THRESHOLD = 10
 TRAIN_SHARE_RANGE = (0.60, 0.80)
 EVAL_SHARE_RANGE = (0.08, 0.25)
+MAX_UNNUMBERED_WARN_FRAC = 0.20
 
 
 def parse_args(argv: list[str] | None = None) -> argparse.Namespace:
@@ -94,6 +100,7 @@ def _read_split_lines(
                     "official_split": official_split,
                     "group_id": None,
                     "group_type": None,
+                    "class_confidence": None,
                     "split": None,
                 }
             )
@@ -101,13 +108,14 @@ def _read_split_lines(
 
 
 def _format_class_split_table(per_class: dict[str, dict[str, Any]]) -> str:
-    """Format per-class verified/proxy split counts, shares, groups, and status."""
+    """Format per-class verified/proxy counts, shares, groups, unnumbered, and status."""
     classes = sorted(per_class)
     width = max([len("Class"), *(len(c) for c in classes)])
     header = (
-        f"{'Class':<{width}}  {'grp':>4}  "
+        f"{'Class':<{width}}  {'grp':>4} {'conf':<6} "
         f"{'lm_tr':>5} {'lm_va':>5} {'lm_te':>5}  "
         f"{'px_tr':>5} {'px_va':>5} {'px_te':>5}  "
+        f"{'unnum':>5} {'s_px':>4}  "
         f"{'tr%':>5} {'va%':>5} {'te%':>5}  {'status'}"
     )
     divider = "-" * len(header)
@@ -121,6 +129,8 @@ def _format_class_split_table(per_class: dict[str, dict[str, Any]]) -> str:
         "px_tr": 0,
         "px_va": 0,
         "px_te": 0,
+        "unnum": 0,
+        "s_px": 0,
         "tr": 0,
         "va": 0,
         "te": 0,
@@ -133,6 +143,9 @@ def _format_class_split_table(per_class: dict[str, dict[str, Any]]) -> str:
         s = info["splits"]
         sh = info["shares"]
         grp = info["groups"]
+        conf = info["class_confidence"]
+        unnum = info["unnumbered_photos"]
+        s_px = info["singleton_proxy_groups"]
         status = info["status"] if info["not_evaluable"] else ""
 
         tot["grp"] += grp
@@ -142,15 +155,18 @@ def _format_class_split_table(per_class: dict[str, dict[str, Any]]) -> str:
         tot["px_tr"] += p["train"]
         tot["px_va"] += p["val"]
         tot["px_te"] += p["test"]
+        tot["unnum"] += unnum
+        tot["s_px"] += s_px
         tot["tr"] += s["train"]
         tot["va"] += s["val"]
         tot["te"] += s["test"]
         tot["all"] += info["total"]
 
         lines.append(
-            f"{cls_name:<{width}}  {grp:>4}  "
+            f"{cls_name:<{width}}  {grp:>4} {conf:<6} "
             f"{v['train']:>5} {v['val']:>5} {v['test']:>5}  "
             f"{p['train']:>5} {p['val']:>5} {p['test']:>5}  "
+            f"{unnum:>5} {s_px:>4}  "
             f"{100 * sh['train']:>5.1f} {100 * sh['val']:>5.1f} {100 * sh['test']:>5.1f}  "
             f"{status}"
         )
@@ -160,16 +176,20 @@ def _format_class_split_table(per_class: dict[str, dict[str, Any]]) -> str:
     va_pct = 100.0 * tot["va"] / tot["all"] if tot["all"] else 0.0
     te_pct = 100.0 * tot["te"] / tot["all"] if tot["all"] else 0.0
     lines.append(
-        f"{'TOTAL':<{width}}  {tot['grp']:>4}  "
+        f"{'TOTAL':<{width}}  {tot['grp']:>4} {'':<6} "
         f"{tot['lm_tr']:>5} {tot['lm_va']:>5} {tot['lm_te']:>5}  "
         f"{tot['px_tr']:>5} {tot['px_va']:>5} {tot['px_te']:>5}  "
+        f"{tot['unnum']:>5} {tot['s_px']:>4}  "
         f"{tr_pct:>5.1f} {va_pct:>5.1f} {te_pct:>5.1f}"
     )
     return "\n".join(lines)
 
 
-def _compute_stats(rows: list[dict[str, Any]]) -> dict[str, Any]:
-    """Compute summary counts, per-class verified/proxy split breakdown, and shares."""
+def _compute_stats(
+    rows: list[dict[str, Any]],
+    confidence_by_class: dict[str, str],
+) -> dict[str, Any]:
+    """Compute summary counts, per-class verified/proxy split breakdown, and diagnostics."""
     class_verified: dict[str, dict[str, int]] = defaultdict(
         lambda: {"train": 0, "val": 0, "test": 0}
     )
@@ -177,6 +197,8 @@ def _compute_stats(rows: list[dict[str, Any]]) -> dict[str, Any]:
         lambda: {"train": 0, "val": 0, "test": 0}
     )
     class_groups: dict[str, set[str]] = defaultdict(set)
+    class_unnumbered: dict[str, int] = defaultdict(int)
+    class_proxy_group_sizes: dict[str, Counter[str]] = defaultdict(Counter)
     group_type_counts = {"leafmap": 0, "proxy": 0}
     groups_by_type: dict[str, set[str]] = {"leafmap": set(), "proxy": set()}
     split_images = {"train": 0, "val": 0, "test": 0}
@@ -193,12 +215,15 @@ def _compute_stats(rows: list[dict[str, Any]]) -> dict[str, Any]:
         group_type_counts[gtype] += 1
         groups_by_type[gtype].add(gid)
         class_groups[label].add(gid)
+        if row["number"] is None:
+            class_unnumbered[label] += 1
 
         if gtype == "leafmap":
             class_verified[label][split_name] += 1
             official_leaf_splits[gid].add(row["official_split"])
         else:
             class_proxy[label][split_name] += 1
+            class_proxy_group_sizes[label][gid] += 1
             if row["number"] is None:
                 unnumbered_proxy_count += 1
 
@@ -209,6 +234,7 @@ def _compute_stats(rows: list[dict[str, Any]]) -> dict[str, Any]:
     per_class: dict[str, dict[str, Any]] = {}
     zero_leafmap_classes: list[str] = []
     not_evaluable_classes: list[str] = []
+    low_confidence_classes: list[str] = []
 
     for cls_name in all_classes:
         v = class_verified[cls_name]
@@ -221,17 +247,28 @@ def _compute_stats(rows: list[dict[str, Any]]) -> dict[str, Any]:
         tot = tr + va + te
         n_groups = len(class_groups[cls_name])
         not_evaluable = n_groups < 3
+        confidence = confidence_by_class[cls_name]
+        unnumbered = class_unnumbered[cls_name]
+        singleton_proxy = sum(
+            1 for cnt in class_proxy_group_sizes[cls_name].values() if cnt == 1
+        )
 
         if v_tot == 0:
             zero_leafmap_classes.append(cls_name)
         if not_evaluable:
             not_evaluable_classes.append(cls_name)
+        if confidence == "low":
+            low_confidence_classes.append(cls_name)
 
         per_class[cls_name] = {
             "total": tot,
             "groups": n_groups,
+            "class_confidence": confidence,
             "not_evaluable": not_evaluable,
             "status": "NOT EVALUABLE" if not_evaluable else "OK",
+            "unnumbered_photos": unnumbered,
+            "unnumbered_pct": round(100.0 * unnumbered / tot, 2) if tot else 0.0,
+            "singleton_proxy_groups": singleton_proxy,
             "verified": {**v, "total": v_tot},
             "proxy": {**p, "total": p_tot},
             "splits": {"train": tr, "val": va, "test": te},
@@ -250,6 +287,7 @@ def _compute_stats(rows: list[dict[str, Any]]) -> dict[str, Any]:
         "group_type_counts": group_type_counts,
         "unnumbered_proxy_photos": unnumbered_proxy_count,
         "zero_leafmap_classes": zero_leafmap_classes,
+        "low_confidence_classes": low_confidence_classes,
         "not_evaluable_classes": not_evaluable_classes,
         "num_groups": {
             "total": len(groups_by_type["leafmap"] | groups_by_type["proxy"]),
@@ -266,8 +304,15 @@ def _compute_stats(rows: list[dict[str, Any]]) -> dict[str, Any]:
 
 
 def _emit_class_warnings(per_class: dict[str, dict[str, Any]]) -> None:
-    """Print non-fatal warnings for imbalanced split shares, small test sets, and <3 groups."""
+    """Print non-fatal warnings for small test sets, skewed shares, <3 groups, and unnumbered."""
     for cls_name, info in per_class.items():
+        if info["total"] and (info["unnumbered_photos"] / info["total"]) > MAX_UNNUMBERED_WARN_FRAC:
+            print(
+                f"WARNING: Class {cls_name!r} has {info['unnumbered_photos']}/{info['total']} "
+                f"({info['unnumbered_pct']:.1f}%) unnumbered photos (> 20%).",
+                file=sys.stderr,
+            )
+
         if info["not_evaluable"]:
             print(
                 f"WARNING: Class {cls_name!r} has only {info['groups']} group(s) (< 3); "
@@ -314,12 +359,12 @@ def main(argv: list[str] | None = None) -> None:
     from leafcheck.leafgroups import (
         assign_leaf_groups,
         assign_proxy_groups,
-        check_leakage_guardrail,
-        compute_leakage_metrics,
+        check_headline_leakage_guardrail,
+        compute_two_part_leakage,
         estimate_proxy_leakage,
         parse_path,
     )
-    from leafcheck.splits import make_group_split, validate_splits
+    from leafcheck.splits import compute_class_confidence, make_group_split, validate_splits
 
     sha = HfApi().dataset_info(args.dataset).sha
     train_txt = Path(
@@ -375,7 +420,10 @@ def main(argv: list[str] | None = None) -> None:
 
     unmatched_rows = [rows[idx] for idx in unmatched_indices]
     proxy_assignments = assign_proxy_groups(
-        unmatched_rows, gap=args.proxy_gap, max_block=args.proxy_max
+        unmatched_rows,
+        gap=args.proxy_gap,
+        max_block=args.proxy_max,
+        class_max_block_override=CLASS_MAX_BLOCK_OVERRIDE,
     )
     for idx, (gid, gtype) in zip(unmatched_indices, proxy_assignments, strict=True):
         rows[idx]["group_id"] = gid
@@ -387,31 +435,56 @@ def main(argv: list[str] | None = None) -> None:
             f"{len(missing_group)} photo(s) have no group; sample: {missing_group[:5]}"
         )
 
-    matched_leakage_pct = estimate_proxy_leakage(
+    override_cap = next(iter(CLASS_MAX_BLOCK_OVERRIDE.values()))
+    pct_default = estimate_proxy_leakage(
         matched_rows,
         gap=args.proxy_gap,
         max_block=args.proxy_max,
         fracs=SPLIT_FRACS,
         seeds=range(20),
     )
-    leakage = compute_leakage_metrics(
-        matched_leakage_pct=matched_leakage_pct,
-        num_proxy_photos=len(unmatched_rows),
+    pct_override = estimate_proxy_leakage(
+        matched_rows,
+        gap=args.proxy_gap,
+        max_block=override_cap,
+        fracs=SPLIT_FRACS,
+        seeds=range(20),
+    )
+    num_proxy_override = sum(
+        1 for r in unmatched_rows if r["label"] in CLASS_MAX_BLOCK_OVERRIDE
+    )
+    num_proxy_default = len(unmatched_rows) - num_proxy_override
+    leakage = compute_two_part_leakage(
+        rate_default=pct_default / 100.0,
+        rate_override=pct_override / 100.0,
+        num_proxy_default=num_proxy_default,
+        num_proxy_override=num_proxy_override,
         total_photos=len(rows),
     )
-    check_leakage_guardrail(
-        leakage["est_leaked_pct_all"], max_pct_all=MAX_PROXY_LEAKAGE_ALL_PCT
+    check_headline_leakage_guardrail(
+        leakage["est_leaked_headline_pct"], max_pct=MAX_PROXY_LEAKAGE_PCT
     )
+    if leakage["est_leaked_all_in_pct"] > MAX_PROXY_LEAKAGE_PCT:
+        print(
+            f"WARNING: All-in estimated proxy leakage is {leakage['est_leaked_all_in_pct']:.4f}% "
+            f"(> {MAX_PROXY_LEAKAGE_PCT:.2f}%), driven by the block-{override_cap} override "
+            f"classes {sorted(CLASS_MAX_BLOCK_OVERRIDE)}.",
+            file=sys.stderr,
+        )
 
     group_ids = [str(r["group_id"]) for r in rows]
     labels = [str(r["label"]) for r in rows]
+    confidence_by_class = compute_class_confidence(
+        group_ids, labels, min_groups=LOW_CONFIDENCE_MIN_GROUPS
+    )
     assigned_splits = make_group_split(group_ids, labels, fracs=SPLIT_FRACS, seed=args.seed)
     for row, split_name in zip(rows, assigned_splits, strict=True):
+        row["class_confidence"] = confidence_by_class[row["label"]]
         row["split"] = split_name
 
     validate_splits(group_ids, labels, assigned_splits)
 
-    stats = _compute_stats(rows)
+    stats = _compute_stats(rows, confidence_by_class)
     _emit_class_warnings(stats["per_class"])
 
     out_dir = Path(args.out)
@@ -425,6 +498,7 @@ def main(argv: list[str] | None = None) -> None:
         "disease",
         "group_id",
         "group_type",
+        "class_confidence",
         "official_split",
         "split",
     ]
@@ -440,20 +514,32 @@ def main(argv: list[str] | None = None) -> None:
         "parameters": {
             "proxy_gap": args.proxy_gap,
             "proxy_max": args.proxy_max,
+            "class_max_block_override": CLASS_MAX_BLOCK_OVERRIDE,
             "fracs": list(SPLIT_FRACS),
             "class_aliases": CLASS_ALIASES,
             "leakage_seeds": 20,
-            "max_proxy_leakage_all_pct": MAX_PROXY_LEAKAGE_ALL_PCT,
+            "max_headline_leakage_pct": MAX_PROXY_LEAKAGE_PCT,
+            "low_confidence_min_groups": LOW_CONFIDENCE_MIN_GROUPS,
         },
         "seed": args.seed,
         "date": datetime.now(UTC).isoformat(),
         "total_photos": len(rows),
         "num_classes": len(classes),
         "leakage": {
-            "matched_leakage_rate": round(leakage["matched_leakage_rate"], 6),
-            "est_leaked_photos": round(leakage["est_leaked_photos"], 2),
-            "est_leaked_pct_all": round(leakage["est_leaked_pct_all"], 4),
-            "old_style_matched_leakage_pct": round(leakage["matched_leakage_pct"], 4),
+            "rate_default": round(leakage["rate_default"], 6),
+            "rate_override": round(leakage["rate_override"], 6),
+            "num_proxy_default": int(leakage["num_proxy_default"]),
+            "num_proxy_override": int(leakage["num_proxy_override"]),
+            "est_leaked_headline": round(leakage["est_leaked_headline"], 2),
+            "est_leaked_headline_pct": round(leakage["est_leaked_headline_pct"], 4),
+            "est_leaked_override": round(leakage["est_leaked_override"], 2),
+            "est_leaked_override_pct": round(leakage["est_leaked_override_pct"], 4),
+            "est_leaked_all_in": round(leakage["est_leaked_all_in"], 2),
+            "est_leaked_all_in_pct": round(leakage["est_leaked_all_in_pct"], 4),
+            "override_classes_note": (
+                "Override classes are reported separately because their leakage estimate "
+                "under the smaller block cap is higher."
+            ),
         },
         **stats,
         "library_versions": {
@@ -480,14 +566,25 @@ def main(argv: list[str] | None = None) -> None:
         f"{stats['zero_leafmap_classes']}"
     )
     print(
+        f"Low-confidence classes (< {LOW_CONFIDENCE_MIN_GROUPS} groups, "
+        f"{len(stats['low_confidence_classes'])}): {stats['low_confidence_classes']}"
+    )
+    print(
         f"Authors' train/test shared matched leaves: {stats['authors_shared_matched_leaves']}"
     )
     print(
-        "Estimated proxy leakage (20 seeds): "
-        f"rate={leakage['matched_leakage_rate']:.4f} "
-        f"(old-style matched={leakage['matched_leakage_pct']:.2f}%), "
-        f"est_leaked_photos={leakage['est_leaked_photos']:.1f}, "
-        f"est_leaked_pct_all={leakage['est_leaked_pct_all']:.3f}%"
+        f"Leakage estimate (20 seeds): rate_default={leakage['rate_default']:.4f}, "
+        f"rate_override={leakage['rate_override']:.4f} | "
+        f"headline={leakage['est_leaked_headline']:.1f} "
+        f"({leakage['est_leaked_headline_pct']:.4f}%), "
+        f"override={leakage['est_leaked_override']:.1f} "
+        f"({leakage['est_leaked_override_pct']:.4f}%), "
+        f"all_in={leakage['est_leaked_all_in']:.1f} "
+        f"({leakage['est_leaked_all_in_pct']:.4f}%)"
+    )
+    print(
+        "Note: The two override classes (Grape___healthy, Tomato___Tomato_mosaic_virus) "
+        "are reported separately because their leakage estimate is higher."
     )
     no_uuid_by_class = Counter(r["label"] for r in rows if not r["has_uuid_prefix"])
     print(

@@ -7,8 +7,10 @@ import pytest
 from leafcheck.leafgroups import (
     assign_leaf_groups,
     assign_proxy_groups,
+    check_headline_leakage_guardrail,
     check_leakage_guardrail,
     compute_leakage_metrics,
+    compute_two_part_leakage,
     estimate_proxy_leakage,
     parse_path,
 )
@@ -174,3 +176,57 @@ def test_leakage_guardrail_stops_above_half_percent() -> None:
     check_leakage_guardrail(0.50, max_pct_all=0.5)
     with pytest.raises(RuntimeError, match="exceeding the 0.50% limit"):
         check_leakage_guardrail(0.51, max_pct_all=0.5)
+
+
+def test_class_max_block_override_applies_only_to_override_classes() -> None:
+    """Override block cap cuts only the specified classes; others keep max_block."""
+    rows = [
+        *[
+            {"class_name": "Grape___healthy", "prefix": "gh", "number": i}
+            for i in range(150)
+        ],
+        *[
+            {"class_name": "Tomato___Tomato_mosaic_virus", "prefix": "tmv", "number": i}
+            for i in range(150)
+        ],
+        *[
+            {"class_name": "Corn___Common_rust_", "prefix": "cr", "number": i}
+            for i in range(150)
+        ],
+    ]
+    overrides = {"Grape___healthy": 100, "Tomato___Tomato_mosaic_virus": 100}
+    assigned = assign_proxy_groups(
+        rows, gap=20, max_block=250, class_max_block_override=overrides
+    )
+
+    grape_groups = {gid for r, (gid, _) in zip(rows, assigned, strict=True) if r["class_name"] == "Grape___healthy"}
+    tmv_groups = {gid for r, (gid, _) in zip(rows, assigned, strict=True) if r["class_name"] == "Tomato___Tomato_mosaic_virus"}
+    corn_groups = {gid for r, (gid, _) in zip(rows, assigned, strict=True) if r["class_name"] == "Corn___Common_rust_"}
+
+    assert len(grape_groups) == 2
+    assert len(tmv_groups) == 2
+    assert len(corn_groups) == 1
+
+
+def test_two_part_leakage_arithmetic() -> None:
+    """compute_two_part_leakage computes headline, override, and all-in counts and percents."""
+    res = compute_two_part_leakage(
+        rate_default=0.02,
+        rate_override=0.05,
+        num_proxy_default=200,
+        num_proxy_override=40,
+        total_photos=1000,
+    )
+    assert res["est_leaked_headline"] == pytest.approx(4.0)
+    assert res["est_leaked_override"] == pytest.approx(2.0)
+    assert res["est_leaked_all_in"] == pytest.approx(6.0)
+    assert res["est_leaked_headline_pct"] == pytest.approx(0.4)
+    assert res["est_leaked_override_pct"] == pytest.approx(0.2)
+    assert res["est_leaked_all_in_pct"] == pytest.approx(0.6)
+
+
+def test_headline_leakage_guardrail_stops_above_half_percent() -> None:
+    """Guardrail stops only when headline percent exceeds 0.5%."""
+    check_headline_leakage_guardrail(0.50, max_pct=0.5)
+    with pytest.raises(RuntimeError, match="Headline proxy leakage"):
+        check_headline_leakage_guardrail(0.51, max_pct=0.5)

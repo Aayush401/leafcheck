@@ -104,18 +104,25 @@ def assign_proxy_groups(
     rows: Sequence[Mapping[str, Any]],
     gap: int = 20,
     max_block: int = 250,
+    class_max_block_override: Mapping[str, int] | None = None,
 ) -> list[tuple[str, str]]:
     """Assign proximity-based proxy groups to rows without a leaf-map entry.
 
     Rows with a parsable integer ``number`` are sorted by ``(class, prefix, number)`` and
     cut into a new block whenever ``class``/``prefix`` changes, ``number - prev > gap``, or
-    the current block reaches ``max_block`` photos. Rows with ``number is None`` each get a
-    unique singleton proxy group.
+    the current block reaches ``effective_max_block`` (from ``class_max_block_override``
+    if present for that class, otherwise ``max_block``). Rows with ``number is None``
+    each get a unique singleton proxy group.
     """
     if gap < 0:
         raise ValueError(f"gap must be >= 0 (got {gap}).")
     if max_block < 1:
         raise ValueError(f"max_block must be >= 1 (got {max_block}).")
+
+    overrides = dict(class_max_block_override or {})
+    for cls_name, cap in overrides.items():
+        if cap < 1:
+            raise ValueError(f"Override max_block for {cls_name!r} must be >= 1 (got {cap}).")
 
     numbered: list[tuple[int, str, str, int]] = []
     unnumbered: list[tuple[int, str, str]] = []
@@ -140,10 +147,11 @@ def assign_proxy_groups(
 
     for idx, row_class, prefix, num in numbered:
         key = (row_class, prefix)
+        effective_max = overrides.get(row_class, max_block)
         if key != prev_key:
             k = 0
             block_count = 0
-        elif (num - prev_num) > gap or block_count >= max_block:
+        elif (num - prev_num) > gap or block_count >= effective_max:
             k += 1
             block_count = 0
 
@@ -232,4 +240,47 @@ def check_leakage_guardrail(est_leaked_pct_all: float, max_pct_all: float = 0.5)
         raise RuntimeError(
             f"Estimated proxy leakage across all photos is {est_leaked_pct_all:.4f}%, "
             f"exceeding the {max_pct_all:.2f}% limit."
+        )
+
+
+def compute_two_part_leakage(
+    rate_default: float,
+    rate_override: float,
+    num_proxy_default: int,
+    num_proxy_override: int,
+    total_photos: int,
+) -> dict[str, float]:
+    """Compute headline (default-cap), override-cap, and all-in leakage estimates."""
+    if total_photos <= 0:
+        raise ValueError(f"total_photos must be > 0 (got {total_photos}).")
+    if num_proxy_default < 0 or num_proxy_override < 0:
+        raise ValueError("Proxy photo counts must be >= 0.")
+
+    est_leaked_headline = rate_default * num_proxy_default
+    est_leaked_override = rate_override * num_proxy_override
+    est_leaked_all_in = est_leaked_headline + est_leaked_override
+
+    return {
+        "rate_default": rate_default,
+        "rate_override": rate_override,
+        "num_proxy_default": float(num_proxy_default),
+        "num_proxy_override": float(num_proxy_override),
+        "est_leaked_headline": est_leaked_headline,
+        "est_leaked_override": est_leaked_override,
+        "est_leaked_all_in": est_leaked_all_in,
+        "est_leaked_headline_pct": 100.0 * est_leaked_headline / total_photos,
+        "est_leaked_override_pct": 100.0 * est_leaked_override / total_photos,
+        "est_leaked_all_in_pct": 100.0 * est_leaked_all_in / total_photos,
+    }
+
+
+def check_headline_leakage_guardrail(
+    est_leaked_headline_pct: float,
+    max_pct: float = 0.5,
+) -> None:
+    """Stop with RuntimeError if the headline leakage percent exceeds max_pct."""
+    if est_leaked_headline_pct > max_pct:
+        raise RuntimeError(
+            f"Headline proxy leakage is {est_leaked_headline_pct:.4f}% of all photos, "
+            f"exceeding the {max_pct:.2f}% limit."
         )
