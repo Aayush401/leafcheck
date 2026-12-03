@@ -5,7 +5,7 @@ from __future__ import annotations
 import numpy as np
 import pytest
 
-from leafcheck.metrics import accuracy, confusion_matrix, macro_f1, per_class_prf
+from leafcheck.metrics import accuracy, confusion_matrix, macro_f1, per_class_prf, top_confusions
 
 
 def test_metrics_hand_computed_with_zero_pred_class() -> None:
@@ -42,3 +42,31 @@ def test_metrics_hand_computed_with_zero_pred_class() -> None:
 
     assert accuracy(cm) == pytest.approx(3.0 / 5.0)
     assert macro_f1(cm) == pytest.approx((0.8 + 0.5 + 0.0) / 3.0)
+
+
+def test_top_confusions_extracts_largest_off_diagonal_cells() -> None:
+    """top_confusions ignores diagonal cells and ranks off-diagonal cells by count."""
+    cm = np.array(
+        [
+            [50, 3, 0],
+            [1, 40, 4],
+            [0, 2, 20],
+        ],
+        dtype=np.int64,
+    )
+    names = ["ClassA", "ClassB", "ClassC"]
+    top = top_confusions(cm, names, top_k=3)
+
+    assert len(top) == 3
+    assert top[0] == {
+        "true_class": "ClassB",
+        "predicted_class": "ClassC",
+        "count": 4,
+        "share_of_true": pytest.approx(4 / 45, abs=1e-6),
+    }
+    assert top[1]["true_class"] == "ClassA"
+    assert top[1]["predicted_class"] == "ClassB"
+    assert top[1]["count"] == 3
+    assert top[2]["true_class"] == "ClassC"
+    assert top[2]["predicted_class"] == "ClassB"
+    assert top[2]["count"] == 2

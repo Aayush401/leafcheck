@@ -56,6 +56,15 @@
 - **Result:** Local tests and Ruff lint pass without `torch`/`timm`/`torchvision` installed; `train.py` enforces that `test` split rows are never loaded and saves `best.pt`, `labels.json`, `val_confusion.csv`, `train_log.csv`, and `train_summary.json` compared against Stage 2 baselines (`0.7582` acc / `0.6510` macro-F1).
 - **Next step:** Run `scripts/extract_images.py` and `scripts/train.py` on Kaggle (smoke test first with `--max-train`/`--max-val`, then full 8-epoch run) and review validation macro-F1 and worst classes.
 
+## 2026-12-03 — Stage 3 Run 1 (EfficientNet-B0, seed 42, validation only)
+
+- **Date:** 2026-12-03
+- **Goal:** Run the first 8-epoch `efficientnet_b0.ra_in1k` baseline on Kaggle (`train` + `val` only; `test` locked).
+- **Setup:** Kaggle Tesla T4, `torch 2.11.0+cu130`, `8` epochs, `batch_size=64`, `lr=5e-4`, `seed=42`, `1351.2 s` total (~`168 s/epoch`, ~`224 img/s`).
+- **Result:** Epoch 1 val `0.9811` acc / `0.9712` macro-F1; best epoch 8 val `0.9962` acc / `0.9939` macro-F1 (`+0.2380` / `+0.3429` over Stage 2 Random Forest `0.7582` / `0.6510`). Worst 5 val F1s: `Corn_(maize)___Northern_Leaf_Blight` `0.939` (`111`), `Corn_(maize)___Cercospora_leaf_spot Gray_leaf_spot` `0.9401` (`104`), `Tomato___Target_Spot` `0.9753` (`82`), `Potato___healthy` `0.9787` (`24`), `Tomato___Late_blight` `0.9838` (`276`). Saved `models/efficientnet_b0_run1_best.pt` locally (not in Git) and Stage 3 reports in `reports/stage3/`.
+- **Next step:** Inspect `reports/stage3/val_top_confusions.csv`, keep `test` locked until Stage 5, and plan Stage 4/5/6 evaluation (including capture-condition tests and proxy vs. verified comparisons).
+
+
 
 
 

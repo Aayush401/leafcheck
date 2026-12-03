@@ -1,0 +1,13 @@
+true_class,predicted_class,count,share_of_true
+Corn_(maize)___Northern_Leaf_Blight,Corn_(maize)___Cercospora_leaf_spot Gray_leaf_spot,11,0.099099
+Tomato___Bacterial_spot,Tomato___Late_blight,4,0.0125
+Tomato___Target_Spot,Tomato___Spider_mites Two-spotted_spider_mite,3,0.036585
+Corn_(maize)___Cercospora_leaf_spot Gray_leaf_spot,Corn_(maize)___Northern_Leaf_Blight,2,0.019231
+Potato___Late_blight,Tomato___Late_blight,2,0.013158
+Tomato___Septoria_leaf_spot,Tomato___Early_blight,2,0.008475
+Tomato___Late_blight,Tomato___Early_blight,2,0.007246
+Potato___healthy,Soybean___healthy,1,0.041667
+"Pepper,_bell___healthy","Pepper,_bell___Bacterial_spot",1,0.004425
+Tomato___Spider_mites Two-spotted_spider_mite,Tomato___Target_Spot,1,0.003968
+Tomato___Late_blight,Tomato___Bacterial_spot,1,0.003623
+Tomato___Tomato_Yellow_Leaf_Curl_Virus,Tomato___Bacterial_spot,1,0.001126

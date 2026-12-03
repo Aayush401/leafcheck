@@ -64,3 +64,47 @@ def accuracy(cm: np.ndarray) -> float:
     if total == 0:
         return 0.0
     return float(np.trace(mat) / total)
+
+
+def top_confusions(
+    cm: np.ndarray,
+    class_names: Sequence[str],
+    top_k: int = 15,
+) -> list[dict[str, object]]:
+    """Return up to top_k largest off-diagonal cells sorted by count descending."""
+    mat = np.asarray(cm, dtype=np.int64)
+    n = len(class_names)
+    if mat.shape != (n, n):
+        raise ValueError(f"Expected ({n}, {n}) confusion matrix, got shape {mat.shape}.")
+    if top_k < 1:
+        raise ValueError(f"top_k must be >= 1 (got {top_k}).")
+
+    row_totals = mat.sum(axis=1)
+    entries: list[dict[str, object]] = []
+    for i in range(n):
+        true_total = int(row_totals[i])
+        for j in range(n):
+            if i == j:
+                continue
+            count = int(mat[i, j])
+            if count <= 0:
+                continue
+            share = float(count / true_total) if true_total > 0 else 0.0
+            entries.append(
+                {
+                    "true_class": class_names[i],
+                    "predicted_class": class_names[j],
+                    "count": count,
+                    "share_of_true": round(share, 6),
+                }
+            )
+
+    entries.sort(
+        key=lambda item: (
+            -int(item["count"]),  # type: ignore[arg-type]
+            -float(item["share_of_true"]),  # type: ignore[arg-type]
+            str(item["true_class"]),
+            str(item["predicted_class"]),
+        )
+    )
+    return entries[:top_k]

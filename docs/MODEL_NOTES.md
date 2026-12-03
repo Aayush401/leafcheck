@@ -32,3 +32,25 @@ All hyperparameters below are initial first-guess choices and have **not** been 
   - Logistic regression (54 colour features): accuracy `0.6536`, macro-F1 `0.5569`
   - Random forest (54 colour features): accuracy `0.7582`, macro-F1 `0.6510`
   - The deep model must clearly beat accuracy **75.8%** and macro-F1 **0.651**.
+
+## Run 1: EfficientNet-B0, seed 42 (measured 3 Dec 2026)
+
+- **Environment & schedule:** Kaggle Tesla T4, `torch 2.11.0+cu130`, `8` epochs, `batch_size=64`, `lr=5e-4`, `seed=42`; total train time `1351.2 s` (~`168 s` per epoch, ~`224 images/s`).
+- **Validation results (the test set was NOT used):**
+  - Epoch 1: accuracy `0.9811`, macro-F1 `0.9712`.
+  - Best epoch `8`: accuracy `0.9962`, macro-F1 `0.9939`.
+  - Stage 2 random forest baseline (`0.7582` / `0.6510`): delta `+0.2380` accuracy / `+0.3429` macro-F1.
+- **5 worst validation classes by F1:**
+  1. `Corn_(maize)___Northern_Leaf_Blight`: `0.939` (`111` photos)
+  2. `Corn_(maize)___Cercospora_leaf_spot Gray_leaf_spot`: `0.9401` (`104` photos)
+  3. `Tomato___Target_Spot`: `0.9753` (`82` photos)
+  4. `Potato___healthy`: `0.9787` (`24` photos)
+  5. `Tomato___Late_blight`: `0.9838` (`276` photos)
+- **Honest limits:**
+  - Single seed (`42`); hyperparameters are untuned first guesses.
+  - Validation was used to pick the best epoch (`8`, which was the last epoch).
+  - PlantVillage consists of lab photos on plain backgrounds, so these numbers should not be read as field performance.
+  - A colour-statistics model already reached `76%`, so the model may partly rely on capture conditions (hypothesis, to be tested in Stage 6).
+  - The three worst-F1 classes with all-proxy leaf groups are corn (`Northern_Leaf_Blight`, `Cercospora_leaf_spot Gray_leaf_spot`) and `Tomato___Target_Spot`; cause unknown, to be examined in Stage 5.
+- **Weights file:** Kept locally in `models/` (`models/efficientnet_b0_run1_best.pt`), ignored by Git; retrainable in about 23 minutes.
+
