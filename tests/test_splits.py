@@ -6,100 +6,103 @@ from collections import defaultdict
 
 import pytest
 
-from leafcheck.splits import make_group_split, validate_splits
+from leafcheck.splits import SPLIT_NAMES, make_group_split, validate_splits
 
 
 def _build_fake_dataset(
     n_classes: int = 3,
-    leaves_per_class: int = 20,
-    images_per_leaf: int = 3,
+    groups_per_class: int = 20,
+    images_per_group: int = 3,
 ) -> tuple[list[str], list[str]]:
-    """Create deterministic fake (leaf_ids, labels) with multiple images per leaf."""
-    leaf_ids: list[str] = []
+    """Create deterministic fake (group_ids, labels) with multiple images per group."""
+    group_ids: list[str] = []
     labels: list[str] = []
     for cls_idx in range(n_classes):
         label = f"Class_{cls_idx}"
-        for leaf_idx in range(leaves_per_class):
-            leaf_id = f"{label}_leaf_{leaf_idx:02d}"
-            for _ in range(images_per_leaf):
-                leaf_ids.append(leaf_id)
+        for grp_idx in range(groups_per_class):
+            gid = f"leaf:{label}:::{grp_idx}"
+            for _ in range(images_per_group):
+                group_ids.append(gid)
                 labels.append(label)
-    return leaf_ids, labels
+    return group_ids, labels
 
 
-def test_no_leaf_overlap() -> None:
-    """Every leaf_id must belong exclusively to either train or val."""
-    leaf_ids, labels = _build_fake_dataset(n_classes=3, leaves_per_class=20, images_per_leaf=3)
-    splits = make_group_split(leaf_ids, labels, val_frac=0.15, seed=42)
+def test_no_group_spread_across_splits() -> None:
+    """Every group_id must belong exclusively to a single split."""
+    group_ids, labels = _build_fake_dataset(n_classes=3, groups_per_class=20, images_per_group=4)
+    splits = make_group_split(group_ids, labels, fracs=(0.70, 0.15, 0.15), seed=42)
 
-    leaf_splits: dict[str, set[str]] = defaultdict(set)
-    for leaf_id, split in zip(leaf_ids, splits, strict=True):
-        leaf_splits[leaf_id].add(split)
+    group_splits: dict[str, set[str]] = defaultdict(set)
+    for gid, split_name in zip(group_ids, splits, strict=True):
+        group_splits[gid].add(split_name)
 
-    assert all(len(seen) == 1 for seen in leaf_splits.values())
-    train_leaves = {lid for lid, seen in leaf_splits.items() if seen == {"train"}}
-    val_leaves = {lid for lid, seen in leaf_splits.items() if seen == {"val"}}
-    assert train_leaves.isdisjoint(val_leaves)
-    assert len(train_leaves) + len(val_leaves) == 60
+    assert all(len(seen) == 1 for seen in group_splits.values())
+    assert len(group_splits) == 60
+    assert set(splits) <= set(SPLIT_NAMES)
 
 
-def test_every_class_has_at_least_one_val_leaf() -> None:
-    """Even small classes must receive at least 1 leaf in validation and 1 in train."""
-    leaf_ids, labels = _build_fake_dataset(n_classes=4, leaves_per_class=3, images_per_leaf=2)
-    splits = make_group_split(leaf_ids, labels, val_frac=0.15, seed=42)
+def test_every_class_appears_in_all_splits() -> None:
+    """Every class with >= 3 groups must appear in train, val, and test."""
+    # Include an imbalanced class with 3 groups where two groups are tiny and one is huge.
+    group_ids = [
+        "g_small_0",
+        "g_small_1",
+        "g_small_2",
+        "g_small_2",
+        "g_small_2",
+        "g_small_2",
+        "g_small_2",
+    ]
+    labels = ["SmallClass"] * len(group_ids)
 
-    val_leaves_by_class: dict[str, set[str]] = defaultdict(set)
-    train_leaves_by_class: dict[str, set[str]] = defaultdict(set)
-    for leaf_id, label, split in zip(leaf_ids, labels, splits, strict=True):
-        if split == "val":
-            val_leaves_by_class[label].add(leaf_id)
-        else:
-            train_leaves_by_class[label].add(leaf_id)
+    extra_gids, extra_labels = _build_fake_dataset(
+        n_classes=2, groups_per_class=10, images_per_group=2
+    )
+    group_ids.extend(extra_gids)
+    labels.extend(extra_labels)
+
+    splits = make_group_split(group_ids, labels, fracs=(0.70, 0.15, 0.15), seed=42)
+
+    class_splits: dict[str, set[str]] = defaultdict(set)
+    for label, split_name in zip(labels, splits, strict=True):
+        class_splits[label].add(split_name)
 
     for label in set(labels):
-        assert len(val_leaves_by_class[label]) >= 1
-        assert len(train_leaves_by_class[label]) >= 1
+        assert class_splits[label] == {"train", "val", "test"}
 
 
 def test_same_seed_gives_same_result() -> None:
     """Calling make_group_split with the same seed must be deterministic."""
-    leaf_ids, labels = _build_fake_dataset(n_classes=3, leaves_per_class=20, images_per_leaf=2)
-    splits_a = make_group_split(leaf_ids, labels, val_frac=0.15, seed=42)
-    splits_b = make_group_split(leaf_ids, labels, val_frac=0.15, seed=42)
+    group_ids, labels = _build_fake_dataset(n_classes=3, groups_per_class=20, images_per_group=2)
+    splits_a = make_group_split(group_ids, labels, fracs=(0.70, 0.15, 0.15), seed=42)
+    splits_b = make_group_split(group_ids, labels, fracs=(0.70, 0.15, 0.15), seed=42)
     assert splits_a == splits_b
 
 
 def test_different_seed_gives_different_result() -> None:
-    """Different seeds should produce different validation leaf selections."""
-    leaf_ids, labels = _build_fake_dataset(n_classes=3, leaves_per_class=20, images_per_leaf=2)
-    splits_a = make_group_split(leaf_ids, labels, val_frac=0.15, seed=42)
-    splits_b = make_group_split(leaf_ids, labels, val_frac=0.15, seed=99)
+    """Different seeds must produce different group assignments."""
+    group_ids, labels = _build_fake_dataset(n_classes=3, groups_per_class=20, images_per_group=2)
+    splits_a = make_group_split(group_ids, labels, fracs=(0.70, 0.15, 0.15), seed=42)
+    splits_b = make_group_split(group_ids, labels, fracs=(0.70, 0.15, 0.15), seed=99)
     assert splits_a != splits_b
 
 
-def test_val_frac_roughly_respected() -> None:
-    """The fraction of validation leaves should closely match val_frac."""
-    leaf_ids, labels = _build_fake_dataset(n_classes=3, leaves_per_class=40, images_per_leaf=2)
-    target_frac = 0.15
-    splits = make_group_split(leaf_ids, labels, val_frac=target_frac, seed=42)
+def test_split_fractions_roughly_respected() -> None:
+    """Image proportions across train/val/test should closely match (0.70, 0.15, 0.15)."""
+    group_ids, labels = _build_fake_dataset(n_classes=3, groups_per_class=40, images_per_group=3)
+    splits = make_group_split(group_ids, labels, fracs=(0.70, 0.15, 0.15), seed=42)
 
-    val_leaves = {lid for lid, s in zip(leaf_ids, splits, strict=True) if s == "val"}
-    all_leaves = set(leaf_ids)
-    actual_frac = len(val_leaves) / len(all_leaves)
-    assert actual_frac == pytest.approx(target_frac, abs=0.05)
+    n = len(splits)
+    assert splits.count("train") / n == pytest.approx(0.70, abs=0.04)
+    assert splits.count("val") / n == pytest.approx(0.15, abs=0.04)
+    assert splits.count("test") / n == pytest.approx(0.15, abs=0.04)
 
 
 def test_validate_splits_catches_leakage() -> None:
-    """validate_splits should fail loudly if a leaf leaks across splits."""
-    leaf_ids = ["leaf_1", "leaf_1", "leaf_2", "leaf_3"]
+    """validate_splits should fail loudly if a group leaks across splits."""
+    group_ids = ["g1", "g1", "g2", "g3"]
     labels = ["A", "A", "A", "A"]
     splits = ["train", "val", "train", "test"]
 
-    with pytest.raises(AssertionError, match="multiple splits"):
-        validate_splits(
-            leaf_ids=leaf_ids,
-            labels=labels,
-            splits=splits,
-            expected_train_val_count=3,
-            expected_test_count=1,
-        )
+    with pytest.raises(AssertionError, match="more than one split"):
+        validate_splits(group_ids=group_ids, labels=labels, splits=splits)

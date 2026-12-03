@@ -1,4 +1,4 @@
-"""Build reproducible train/val/test split manifests for PlantVillage."""
+"""Build reproducible leaf-grouped train/val/test split manifests (v2) for PlantVillage."""
 
 from __future__ import annotations
 
@@ -11,230 +11,375 @@ from datetime import UTC, datetime
 from pathlib import Path
 from typing import Any
 
-METADATA_COLUMNS = ("label", "crop", "disease", "leaf_id")
-SPLIT_NAMES = ("train", "val", "test")
+EXPECTED_TOTAL_PHOTOS = 54_305
+EXPECTED_NUM_CLASSES = 38
+SPLIT_FRACS = (0.70, 0.15, 0.15)
+CLASS_ALIASES = {"Apple_Frogeye Spot": "Apple___Black_rot"}
+MAX_PROXY_LEAKAGE_PCT = 1.0
+MIN_TEST_WARNING_THRESHOLD = 10
 
 
 def parse_args(argv: list[str] | None = None) -> argparse.Namespace:
     """Parse command-line arguments."""
     parser = argparse.ArgumentParser(
-        description="Create group-aware train/val/test split manifests for PlantVillage."
+        description="Build leaf-grouped PlantVillage manifests (splits_v2) via huggingface_hub."
     )
     parser.add_argument(
         "--out",
         default="manifests",
-        help="Output directory for splits_v1.csv and splits_v1_meta.json (default: manifests).",
+        help="Output directory for splits_v2.csv and splits_v2_meta.json (default: manifests).",
     )
     parser.add_argument(
         "--seed",
         type=int,
         default=42,
-        help="Random seed for validation leaf sampling (default: 42).",
+        help="Random seed for greedy group splitting (default: 42).",
     )
     parser.add_argument(
-        "--val-frac",
-        type=float,
-        default=0.15,
-        help="Fraction of official train leaves per class assigned to val (default: 0.15).",
+        "--proxy-gap",
+        type=int,
+        default=10,
+        help="Max number gap before starting a new proxy group (default: 10).",
+    )
+    parser.add_argument(
+        "--proxy-max",
+        type=int,
+        default=60,
+        help="Max photos per proxy group block (default: 60).",
     )
     parser.add_argument(
         "--dataset",
         default="mohanty/PlantVillage",
-        help="Hugging Face dataset identifier (default: mohanty/PlantVillage).",
-    )
-    parser.add_argument(
-        "--config",
-        default="color",
-        help="Hugging Face dataset configuration name (default: color).",
+        help="Hugging Face dataset repository ID (default: mohanty/PlantVillage).",
     )
     return parser.parse_args(argv)
 
 
-def _extract_metadata_rows(ds_split: Any, official_split: str) -> list[dict[str, Any]]:
-    """Extract only metadata columns from a dataset split without decoding images."""
-    missing = [col for col in METADATA_COLUMNS if col not in ds_split.column_names]
-    if missing:
-        raise ValueError(
-            f"Official split {official_split!r} is missing required columns: {missing}. "
-            f"Available columns: {ds_split.column_names}"
-        )
-
-    # Selecting only metadata columns drops the image column before any row access/decoding.
-    meta_ds = ds_split.select_columns(list(METADATA_COLUMNS))
-    columns_as_str: dict[str, list[str]] = {}
-    for col in METADATA_COLUMNS:
-        feature = meta_ds.features.get(col)
-        raw_values = meta_ds[col]
-        if hasattr(feature, "int2str"):
-            columns_as_str[col] = [feature.int2str(int(v)) for v in raw_values]
-        else:
-            columns_as_str[col] = [str(v) for v in raw_values]
-
-    n_rows = len(meta_ds)
-    return [
-        {
-            "row_index": idx,
-            "official_split": official_split,
-            "label": columns_as_str["label"][idx],
-            "crop": columns_as_str["crop"][idx],
-            "disease": columns_as_str["disease"][idx],
-            "leaf_id": columns_as_str["leaf_id"][idx],
-        }
-        for idx in range(n_rows)
-    ]
+def _split_crop_disease(class_name: str) -> tuple[str, str]:
+    """Split a PlantVillage class name like 'Apple___Black_rot' into (crop, disease)."""
+    if "___" in class_name:
+        crop, disease = class_name.split("___", 1)
+        return crop, disease
+    return class_name, ""
 
 
-def _format_class_split_table(rows: list[dict[str, Any]]) -> str:
-    """Build a readable table showing image counts per class and split."""
-    counts: dict[str, dict[str, int]] = defaultdict(lambda: {"train": 0, "val": 0, "test": 0})
-    for row in rows:
-        counts[row["label"]][row["split"]] += 1
+def _read_split_lines(
+    split_file: Path,
+    official_split: str,
+    parse_path_fn: Any,
+) -> list[dict[str, Any]]:
+    """Read and parse all non-empty image paths from a split text file."""
+    rows: list[dict[str, Any]] = []
+    with split_file.open("r", encoding="utf-8") as f:
+        for raw_line in f:
+            line = raw_line.strip()
+            if not line:
+                continue
+            class_name, short_name, prefix, number = parse_path_fn(line)
+            crop, disease = _split_crop_disease(class_name)
+            rows.append(
+                {
+                    "path": line,
+                    "label": class_name,
+                    "class_name": class_name,
+                    "crop": crop,
+                    "disease": disease,
+                    "short_name": short_name,
+                    "prefix": prefix,
+                    "number": number,
+                    "official_split": official_split,
+                    "group_id": None,
+                    "group_type": None,
+                    "split": None,
+                }
+            )
+    return rows
 
-    classes = sorted(counts)
-    class_width = max([len("Class"), *(len(c) for c in classes)])
+
+def _format_class_split_table(
+    per_class_splits: dict[str, dict[str, int]],
+    per_class_types: dict[str, dict[str, int]],
+) -> str:
+    """Format a summary table of leafmap/proxy and train/val/test counts per class."""
+    classes = sorted(per_class_splits)
+    width = max([len("Class"), *(len(c) for c in classes)])
     header = (
-        f"{'Class':<{class_width}}  {'train':>7}  {'val':>7}  {'test':>7}  {'total':>7}"
+        f"{'Class':<{width}}  {'leafmap':>7}  {'proxy':>7}  "
+        f"{'train':>7}  {'val':>7}  {'test':>7}  {'total':>7}"
     )
     divider = "-" * len(header)
     lines = [header, divider]
 
-    totals = {"train": 0, "val": 0, "test": 0}
-    for label in classes:
-        c_train = counts[label]["train"]
-        c_val = counts[label]["val"]
-        c_test = counts[label]["test"]
-        c_total = c_train + c_val + c_test
-        totals["train"] += c_train
-        totals["val"] += c_val
-        totals["test"] += c_test
+    totals = {"leafmap": 0, "proxy": 0, "train": 0, "val": 0, "test": 0}
+    for cls_name in classes:
+        lm = per_class_types[cls_name]["leafmap"]
+        px = per_class_types[cls_name]["proxy"]
+        tr = per_class_splits[cls_name]["train"]
+        va = per_class_splits[cls_name]["val"]
+        te = per_class_splits[cls_name]["test"]
+        tot = tr + va + te
+        totals["leafmap"] += lm
+        totals["proxy"] += px
+        totals["train"] += tr
+        totals["val"] += va
+        totals["test"] += te
         lines.append(
-            f"{label:<{class_width}}  {c_train:>7}  {c_val:>7}  {c_test:>7}  {c_total:>7}"
+            f"{cls_name:<{width}}  {lm:>7}  {px:>7}  "
+            f"{tr:>7}  {va:>7}  {te:>7}  {tot:>7}"
         )
 
     grand_total = totals["train"] + totals["val"] + totals["test"]
     lines.append(divider)
     lines.append(
-        f"{'TOTAL':<{class_width}}  {totals['train']:>7}  {totals['val']:>7}  "
-        f"{totals['test']:>7}  {grand_total:>7}"
+        f"{'TOTAL':<{width}}  {totals['leafmap']:>7}  {totals['proxy']:>7}  "
+        f"{totals['train']:>7}  {totals['val']:>7}  {totals['test']:>7}  {grand_total:>7}"
     )
     return "\n".join(lines)
 
 
-def _summarize_splits(rows: list[dict[str, Any]]) -> dict[str, dict[str, int]]:
-    """Compute image, unique leaf, and unique class counts per split and overall."""
-    summary: dict[str, dict[str, int]] = {}
-    for split_name in SPLIT_NAMES:
-        split_rows = [r for r in rows if r["split"] == split_name]
-        summary[split_name] = {
-            "images": len(split_rows),
-            "leaves": len({r["leaf_id"] for r in split_rows}),
-            "classes": len({r["label"] for r in split_rows}),
-        }
-    summary["total"] = {
-        "images": len(rows),
-        "leaves": len({r["leaf_id"] for r in rows}),
-        "classes": len({r["label"] for r in rows}),
+def _compute_stats(rows: list[dict[str, Any]]) -> dict[str, Any]:
+    """Compute summary counts, shared official leaves, and per-class tables."""
+    per_class_types: dict[str, dict[str, int]] = defaultdict(
+        lambda: {"leafmap": 0, "proxy": 0}
+    )
+    per_class_splits: dict[str, dict[str, int]] = defaultdict(
+        lambda: {"train": 0, "val": 0, "test": 0}
+    )
+    group_type_counts = {"leafmap": 0, "proxy": 0}
+    groups_by_type: dict[str, set[str]] = {"leafmap": set(), "proxy": set()}
+    split_images = {"train": 0, "val": 0, "test": 0}
+    split_groups: dict[str, set[str]] = {"train": set(), "val": set(), "test": set()}
+    official_leaf_splits: dict[str, set[str]] = defaultdict(set)
+    unnumbered_proxy_count = 0
+
+    for row in rows:
+        label = row["label"]
+        gtype = row["group_type"]
+        gid = row["group_id"]
+        split_name = row["split"]
+
+        group_type_counts[gtype] += 1
+        groups_by_type[gtype].add(gid)
+        per_class_types[label][gtype] += 1
+
+        split_images[split_name] += 1
+        split_groups[split_name].add(gid)
+        per_class_splits[label][split_name] += 1
+
+        if gtype == "leafmap":
+            official_leaf_splits[gid].add(row["official_split"])
+        elif row["number"] is None:
+            unnumbered_proxy_count += 1
+
+    zero_leafmap_classes = sorted(
+        cls_name for cls_name, counts in per_class_types.items() if counts["leafmap"] == 0
+    )
+    authors_shared_leaves = sum(
+        1 for seen in official_leaf_splits.values() if len(seen) > 1
+    )
+
+    return {
+        "group_type_counts": group_type_counts,
+        "unnumbered_proxy_photos": unnumbered_proxy_count,
+        "zero_leafmap_classes": zero_leafmap_classes,
+        "num_groups": {
+            "total": len(groups_by_type["leafmap"] | groups_by_type["proxy"]),
+            "leafmap": len(groups_by_type["leafmap"]),
+            "proxy": len(groups_by_type["proxy"]),
+        },
+        "authors_shared_matched_leaves": authors_shared_leaves,
+        "splits": {
+            s: {"images": split_images[s], "groups": len(split_groups[s])}
+            for s in ("train", "val", "test")
+        },
+        "per_class_group_types": {k: dict(per_class_types[k]) for k in sorted(per_class_types)},
+        "per_class_splits": {k: dict(per_class_splits[k]) for k in sorted(per_class_splits)},
     }
-    return summary
 
 
 def main(argv: list[str] | None = None) -> None:
-    """Load PlantVillage metadata, build grouped splits, validate, and write manifests."""
+    """Download split metadata files from Hugging Face Hub and build splits_v2 manifests."""
     args = parse_args(argv)
 
     src_dir = Path(__file__).resolve().parents[1] / "src"
     if str(src_dir) not in sys.path:
         sys.path.insert(0, str(src_dir))
 
-    import datasets
     import huggingface_hub
     import numpy as np
-    from datasets import load_dataset
-    from huggingface_hub import HfApi
+    from huggingface_hub import HfApi, hf_hub_download
 
+    from leafcheck.leafgroups import (
+        assign_leaf_groups,
+        assign_proxy_groups,
+        estimate_proxy_leakage,
+        parse_path,
+    )
     from leafcheck.splits import make_group_split, validate_splits
 
-    revision_used: str | None = None
-    try:
-        dataset_dict = load_dataset(args.dataset, args.config)
-    except Exception as exc:
-        msg = str(exc).lower()
-        if "dataset scripts are no longer supported" in msg or "trust_remote_code" in msg:
+    sha = HfApi().dataset_info(args.dataset).sha
+    train_txt = Path(
+        hf_hub_download(
+            repo_id=args.dataset,
+            filename="splits/color_train.txt",
+            repo_type="dataset",
+            revision=sha,
+        )
+    )
+    test_txt = Path(
+        hf_hub_download(
+            repo_id=args.dataset,
+            filename="splits/color_test.txt",
+            repo_type="dataset",
+            revision=sha,
+        )
+    )
+    leaf_map_path = Path(
+        hf_hub_download(
+            repo_id=args.dataset,
+            filename="leaf_grouping/leaf-map.json",
+            repo_type="dataset",
+            revision=sha,
+        )
+    )
+
+    rows = _read_split_lines(train_txt, "train", parse_path) + _read_split_lines(
+        test_txt, "test", parse_path
+    )
+    classes = sorted({r["label"] for r in rows})
+    if len(rows) != EXPECTED_TOTAL_PHOTOS:
+        raise RuntimeError(
+            f"Expected {EXPECTED_TOTAL_PHOTOS} total photos, found {len(rows)}."
+        )
+    if len(classes) != EXPECTED_NUM_CLASSES:
+        raise RuntimeError(
+            f"Expected {EXPECTED_NUM_CLASSES} classes, found {len(classes)}."
+        )
+
+    leaf_map = json.loads(leaf_map_path.read_text(encoding="utf-8"))
+    leaf_assignments = assign_leaf_groups(rows, leaf_map, class_aliases=CLASS_ALIASES)
+
+    unmatched_indices: list[int] = []
+    matched_rows: list[dict[str, Any]] = []
+    for idx, (row, (gid, gtype)) in enumerate(zip(rows, leaf_assignments, strict=True)):
+        if gid is not None:
+            row["group_id"] = gid
+            row["group_type"] = gtype
+            matched_rows.append(row)
+        else:
+            unmatched_indices.append(idx)
+
+    unmatched_rows = [rows[idx] for idx in unmatched_indices]
+    proxy_assignments = assign_proxy_groups(
+        unmatched_rows, gap=args.proxy_gap, max_block=args.proxy_max
+    )
+    for idx, (gid, gtype) in zip(unmatched_indices, proxy_assignments, strict=True):
+        rows[idx]["group_id"] = gid
+        rows[idx]["group_type"] = gtype
+
+    missing_group = [r["path"] for r in rows if not r["group_id"] or not r["group_type"]]
+    if missing_group:
+        raise RuntimeError(
+            f"{len(missing_group)} photo(s) have no group; sample: {missing_group[:5]}"
+        )
+
+    leakage_pct = estimate_proxy_leakage(
+        matched_rows,
+        gap=args.proxy_gap,
+        max_block=args.proxy_max,
+        fracs=SPLIT_FRACS,
+        seeds=range(20),
+    )
+    if leakage_pct > MAX_PROXY_LEAKAGE_PCT:
+        raise RuntimeError(
+            f"Estimated proxy leakage {leakage_pct:.3f}% exceeds {MAX_PROXY_LEAKAGE_PCT:.1f}%."
+        )
+
+    group_ids = [str(r["group_id"]) for r in rows]
+    labels = [str(r["label"]) for r in rows]
+    assigned_splits = make_group_split(group_ids, labels, fracs=SPLIT_FRACS, seed=args.seed)
+    for row, split_name in zip(rows, assigned_splits, strict=True):
+        row["split"] = split_name
+
+    validate_splits(group_ids, labels, assigned_splits)
+
+    stats = _compute_stats(rows)
+    for cls_name, counts in stats["per_class_splits"].items():
+        if counts["test"] < MIN_TEST_WARNING_THRESHOLD:
             print(
-                "Dataset script loading is not supported by this version of `datasets`; "
-                "retrying with revision='refs/convert/parquet'.",
+                f"WARNING: Class {cls_name!r} has only {counts['test']} test photos "
+                f"(< {MIN_TEST_WARNING_THRESHOLD}).",
                 file=sys.stderr,
             )
-            revision_used = "refs/convert/parquet"
-            dataset_dict = load_dataset(args.dataset, args.config, revision=revision_used)
-        else:
-            raise
-
-    for required_split in ("train", "test"):
-        if required_split not in dataset_dict:
-            raise ValueError(
-                f"Expected official split {required_split!r} in dataset {args.dataset!r}, "
-                f"found {list(dataset_dict.keys())}."
-            )
-
-    train_rows = _extract_metadata_rows(dataset_dict["train"], official_split="train")
-    test_rows = _extract_metadata_rows(dataset_dict["test"], official_split="test")
-
-    train_splits = make_group_split(
-        leaf_ids=[r["leaf_id"] for r in train_rows],
-        labels=[r["label"] for r in train_rows],
-        val_frac=args.val_frac,
-        seed=args.seed,
-    )
-    for row, split_name in zip(train_rows, train_splits, strict=True):
-        row["split"] = split_name
-    for row in test_rows:
-        row["split"] = "test"
-
-    all_rows = train_rows + test_rows
-    validate_splits(
-        leaf_ids=[r["leaf_id"] for r in all_rows],
-        labels=[r["label"] for r in all_rows],
-        splits=[r["split"] for r in all_rows],
-        expected_train_val_count=len(train_rows),
-        expected_test_count=len(test_rows),
-    )
 
     out_dir = Path(args.out)
     out_dir.mkdir(parents=True, exist_ok=True)
 
-    csv_path = out_dir / "splits_v1.csv"
-    fieldnames = ["row_index", "official_split", "label", "crop", "disease", "leaf_id", "split"]
+    csv_path = out_dir / "splits_v2.csv"
+    fieldnames = [
+        "path",
+        "label",
+        "crop",
+        "disease",
+        "group_id",
+        "group_type",
+        "official_split",
+        "split",
+    ]
     with csv_path.open("w", newline="", encoding="utf-8") as f:
         writer = csv.DictWriter(f, fieldnames=fieldnames)
         writer.writeheader()
-        writer.writerows(all_rows)
+        for row in rows:
+            writer.writerow({k: row[k] for k in fieldnames})
 
-    effective_revision = revision_used or "main"
-    dataset_info = HfApi().dataset_info(args.dataset, revision=effective_revision)
     meta = {
         "dataset": args.dataset,
-        "config": args.config,
-        "revision": effective_revision,
-        "dataset_commit_sha": dataset_info.sha,
+        "dataset_commit_sha": sha,
+        "parameters": {
+            "proxy_gap": args.proxy_gap,
+            "proxy_max": args.proxy_max,
+            "fracs": list(SPLIT_FRACS),
+            "class_aliases": CLASS_ALIASES,
+            "leakage_seeds": 20,
+        },
         "seed": args.seed,
-        "val_frac": args.val_frac,
         "date": datetime.now(UTC).isoformat(),
-        "counts": _summarize_splits(all_rows),
+        "total_photos": len(rows),
+        "num_classes": len(classes),
+        "estimated_proxy_leakage_pct": round(leakage_pct, 4),
+        **stats,
         "library_versions": {
             "python": sys.version.split()[0],
             "numpy": np.__version__,
-            "datasets": datasets.__version__,
             "huggingface_hub": huggingface_hub.__version__,
         },
     }
-    meta_path = out_dir / "splits_v1_meta.json"
+    meta_path = out_dir / "splits_v2_meta.json"
     meta_path.write_text(json.dumps(meta, indent=2) + "\n", encoding="utf-8")
 
-    print(f"Wrote {csv_path} ({len(all_rows)} rows)")
-    print(f"Wrote {meta_path}")
+    print(f"Dataset: {args.dataset} @ {sha}")
+    print(
+        f"Photos: {len(rows)} total | leafmap={stats['group_type_counts']['leafmap']} | "
+        f"proxy={stats['group_type_counts']['proxy']} "
+        f"(unnumbered={stats['unnumbered_proxy_photos']})"
+    )
+    print(
+        f"Groups: {stats['num_groups']['total']} total | "
+        f"leafmap={stats['num_groups']['leafmap']} | proxy={stats['num_groups']['proxy']}"
+    )
+    print(
+        f"Classes with ZERO leafmap photos ({len(stats['zero_leafmap_classes'])}): "
+        f"{stats['zero_leafmap_classes']}"
+    )
+    print(
+        f"Authors' train/test shared matched leaves: {stats['authors_shared_matched_leaves']}"
+    )
+    print(f"Estimated proxy leakage (20 seeds): {leakage_pct:.3f}%")
     print()
-    print(_format_class_split_table(all_rows))
+    print(_format_class_split_table(stats["per_class_splits"], stats["per_class_group_types"]))
+    print()
+    print(f"Wrote {csv_path}")
+    print(f"Wrote {meta_path}")
 
 
 if __name__ == "__main__":

@@ -1,0 +1,202 @@
+"""Pure standard-library helpers for PlantVillage leaf-group assignment and leakage checks."""
+
+from __future__ import annotations
+
+import re
+from collections import defaultdict
+from collections.abc import Callable, Mapping, Sequence
+from pathlib import PurePosixPath
+from typing import Any
+
+_TRAILING_NUMBER_RE = re.compile(r"^(.+?)\s+(\d+)$")
+
+
+def parse_path(path: str) -> tuple[str, str, str, int | None]:
+    """Parse a PlantVillage split line into (class_name, short_name, prefix, number).
+
+    Expected format: ``raw/color/<Class>/<uuid>___<Name> <number>.JPG``
+    """
+    normalized = path.strip().replace("\\", "/")
+    parts = [p for p in normalized.split("/") if p]
+    if len(parts) < 4:
+        raise ValueError(
+            f"Expected path with at least 4 parts (e.g. raw/color/<Class>/<file>), got {path!r}."
+        )
+
+    class_name = parts[2]
+    stem = PurePosixPath(parts[-1]).stem
+    if "___" not in stem:
+        raise ValueError(f"Expected '___' in filename stem, got {stem!r} (from {path!r}).")
+
+    _, short_name = stem.split("___", 1)
+    match = _TRAILING_NUMBER_RE.match(short_name.strip())
+    if match:
+        prefix = match.group(1).strip().lower()
+        number: int | None = int(match.group(2))
+    else:
+        prefix = short_name.strip().lower()
+        number = None
+
+    return class_name, short_name, prefix, number
+
+
+def assign_leaf_groups(
+    rows: Sequence[Mapping[str, Any]],
+    leaf_map: Mapping[str, Sequence[str]],
+    class_aliases: Mapping[str, str] | None = None,
+) -> list[tuple[str | None, str | None]]:
+    """Assign verified leaf-map groups to rows.
+
+    Returns a list of ``("leaf:<mapclass>:::<leaf number>", "leafmap")`` tuples, or
+    ``(None, None)`` when a row's lowercased ``short_name`` is absent from ``leaf_map``.
+    Raises ``ValueError`` if a key exists in ``leaf_map`` but has zero or multiple entries
+    matching the row's class (after applying ``class_aliases``).
+    """
+    aliases = dict(class_aliases or {})
+    normalized_map: dict[str, Sequence[str]] = {}
+    for key, entries in leaf_map.items():
+        lower_key = key.lower()
+        if lower_key in normalized_map and normalized_map[lower_key] != entries:
+            raise ValueError(f"Conflicting case-insensitive keys in leaf_map for {lower_key!r}.")
+        normalized_map[lower_key] = entries
+
+    assignments: list[tuple[str | None, str | None]] = []
+    for row in rows:
+        short_name = str(row["short_name"])
+        row_class = str(row.get("class_name") or row["label"])
+        short_key = short_name.lower()
+
+        entries = normalized_map.get(short_key)
+        if entries is None:
+            assignments.append((None, None))
+            continue
+
+        matches: list[str] = []
+        for entry in entries:
+            if ":::" not in entry:
+                raise ValueError(
+                    f"Invalid leaf_map entry {entry!r} for key {short_key!r}; expected ':::'."
+                )
+            map_class, _ = entry.split(":::", 1)
+            resolved_class = aliases.get(map_class, map_class)
+            if resolved_class == row_class:
+                matches.append(entry)
+
+        if not matches:
+            raise ValueError(
+                f"leaf_map key {short_key!r} exists for class(es) {list(entries)!r}, "
+                f"none of which match photo class {row_class!r} (aliases={aliases!r})."
+            )
+        if len(matches) > 1:
+            raise ValueError(
+                f"leaf_map key {short_key!r} has multiple entries matching class {row_class!r}: "
+                f"{matches!r}."
+            )
+
+        assignments.append((f"leaf:{matches[0]}", "leafmap"))
+
+    return assignments
+
+
+def assign_proxy_groups(
+    rows: Sequence[Mapping[str, Any]],
+    gap: int = 10,
+    max_block: int = 60,
+) -> list[tuple[str, str]]:
+    """Assign proximity-based proxy groups to rows without a leaf-map entry.
+
+    Rows with a parsable integer ``number`` are sorted by ``(class, prefix, number)`` and
+    cut into a new block whenever ``class``/``prefix`` changes, ``number - prev > gap``, or
+    the current block reaches ``max_block`` photos. Rows with ``number is None`` each get a
+    unique singleton proxy group.
+    """
+    if gap < 0:
+        raise ValueError(f"gap must be >= 0 (got {gap}).")
+    if max_block < 1:
+        raise ValueError(f"max_block must be >= 1 (got {max_block}).")
+
+    numbered: list[tuple[int, str, str, int]] = []
+    unnumbered: list[tuple[int, str, str]] = []
+
+    for idx, row in enumerate(rows):
+        row_class = str(row.get("class_name") or row["label"])
+        prefix = str(row["prefix"])
+        number = row["number"]
+        if number is None:
+            unnumbered.append((idx, row_class, prefix))
+        else:
+            numbered.append((idx, row_class, prefix, int(number)))
+
+    numbered.sort(key=lambda item: (item[1], item[2], item[3], item[0]))
+
+    results: list[tuple[str, str] | None] = [None] * len(rows)
+
+    prev_key: tuple[str, str] | None = None
+    prev_num = 0
+    block_count = 0
+    k = 0
+
+    for idx, row_class, prefix, num in numbered:
+        key = (row_class, prefix)
+        if key != prev_key:
+            k = 0
+            block_count = 0
+        elif (num - prev_num) > gap or block_count >= max_block:
+            k += 1
+            block_count = 0
+
+        results[idx] = (f"proxy:{row_class}:{prefix}:{k}", "proxy")
+        block_count += 1
+        prev_key = key
+        prev_num = num
+
+    unnumbered_counts: dict[tuple[str, str], int] = defaultdict(int)
+    for idx, row_class, prefix in unnumbered:
+        key = (row_class, prefix)
+        u_idx = unnumbered_counts[key]
+        unnumbered_counts[key] += 1
+        results[idx] = (f"proxy:{row_class}:{prefix}:unnumbered_{u_idx}", "proxy")
+
+    return [item for item in results if item is not None]
+
+
+def estimate_proxy_leakage(
+    matched_rows: Sequence[Mapping[str, Any]],
+    gap: int = 10,
+    max_block: int = 60,
+    fracs: tuple[float, float, float] = (0.70, 0.15, 0.15),
+    seeds: Sequence[int] | int = 20,
+    split_fn: Callable[..., list[str]] | None = None,
+) -> float:
+    """Estimate % of matched photos whose true leaf leaks across splits under proxy grouping."""
+    if not matched_rows:
+        raise ValueError("matched_rows must not be empty.")
+
+    if split_fn is None:
+        from leafcheck.splits import make_group_split
+
+        split_fn = make_group_split
+
+    proxy_assignments = assign_proxy_groups(matched_rows, gap=gap, max_block=max_block)
+    proxy_group_ids = [gid for gid, _ in proxy_assignments]
+    labels = [str(row.get("label") or row["class_name"]) for row in matched_rows]
+    true_leaves = [str(row["group_id"]) for row in matched_rows]
+
+    seed_list = list(range(seeds)) if isinstance(seeds, int) else list(seeds)
+    if not seed_list:
+        raise ValueError("seeds must not be empty.")
+
+    total_photos = len(matched_rows)
+    leakage_pcts: list[float] = []
+
+    for seed in seed_list:
+        assigned_splits = split_fn(proxy_group_ids, labels, fracs=fracs, seed=seed)
+        leaf_splits: dict[str, set[str]] = defaultdict(set)
+        for true_leaf, split_name in zip(true_leaves, assigned_splits, strict=True):
+            leaf_splits[true_leaf].add(split_name)
+
+        leaked_leaves = {leaf for leaf, seen in leaf_splits.items() if len(seen) > 1}
+        leaked_photos = sum(1 for true_leaf in true_leaves if true_leaf in leaked_leaves)
+        leakage_pcts.append(100.0 * leaked_photos / total_photos)
+
+    return sum(leakage_pcts) / len(leakage_pcts)
