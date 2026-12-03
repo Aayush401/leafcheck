@@ -48,6 +48,15 @@
 - **Result:** `54,305/54,305` readable (`256x256`; `54,304` RGB, `1` RGBA); `54,284` distinct MD5s (`21` repeated, `1` cross-split, `0` label conflicts). Near-duplicates (`dhash <= 4`): `val` `20/8,190` (`0.24%`), `test` `34/8,233` (`0.41%`), `0` in low-confidence classes, `1/173` val & `4/178` test unnumbered. Validation baselines (acc / macro-F1): majority `0.1004 / 0.0048`, logistic regression `0.6536 / 0.5569`, random forest `0.7582 / 0.6510`.
 - **Next step:** Train deep model (Stage 3/4) converting all images to RGB, targeting well above `75.8%` acc / `0.651` macro-F1, and plan Stage 5 test evaluation both with and without the 34 flagged test photos.
 
+## 2026-12-03 — Stage 3 training pipeline, metrics, and preprocessing
+
+- **Date:** 2026-12-03
+- **Goal:** Build the Stage 3 training pipeline (`efficientnet_b0.ra_in1k`) with shared preprocessing, NumPy-only metrics, train-only/val-only safety checks, and local unit tests without installing `torch`/`timm` locally.
+- **Setup:** Added `src/leafcheck/preprocess.py` (`224x224` bilinear RGB + ImageNet norm), `src/leafcheck/metrics.py` (`confusion_matrix`, `per_class_prf`, `macro_f1`, `accuracy`), `src/leafcheck/trainutils.py` (`load_manifest`, `build_label_index`, `class_weights`, `set_seed`, `stratified_subset`), `scripts/extract_images.py`, `scripts/train.py`, `docs/MODEL_NOTES.md`, and unit tests (`tests/test_metrics.py`, `tests/test_preprocess.py`, `tests/test_trainutils.py`).
+- **Result:** Local tests and Ruff lint pass without `torch`/`timm`/`torchvision` installed; `train.py` enforces that `test` split rows are never loaded and saves `best.pt`, `labels.json`, `val_confusion.csv`, `train_log.csv`, and `train_summary.json` compared against Stage 2 baselines (`0.7582` acc / `0.6510` macro-F1).
+- **Next step:** Run `scripts/extract_images.py` and `scripts/train.py` on Kaggle (smoke test first with `--max-train`/`--max-val`, then full 8-epoch run) and review validation macro-F1 and worst classes.
+
+
 
 
 
