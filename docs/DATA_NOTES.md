@@ -73,3 +73,22 @@
 - **4 low-confidence classes (`< 10` groups):** `Corn_(maize)___Common_rust_`, `Grape___healthy`, `Tomato___Target_Spot`, `Tomato___Tomato_mosaic_virus`.
 - **Unnumbered proxy photos:** `1,122` proxy photos have no trailing number and each becomes its own singleton group; `568` of those are in `Corn_(maize)___healthy` (**48.9%** of that class), so for those unnumbered photos the split is effectively by photo rather than by leaf.
 
+## Stage 2: image audit and baselines (measured 3 Dec 2026)
+
+- **Image readability, dimensions, modes, and MD5 duplicates:** `54,305` of `54,305` images are readable (`0` unreadable); all are `256x256`; colour modes are `RGB` (`54,304`) and `RGBA` (`1`), so every pipeline must convert images to `RGB`. There are `54,284` distinct MD5 hashes; `21` MD5s appear more than once; `1` MD5 group spans splits; `0` MD5 groups have conflicting labels.
+- **Near-duplicate check (`64-bit dhash`, nearest `TRAIN` photo):**
+  - `val` (`8,190` photos): `1` (`0.01%`) at distance `<= 0`, `2` (`0.02%`) at `<= 2`, `20` (`0.24%`) at `<= 4`.
+  - `test` (`8,233` photos): `1` (`0.01%`) at distance `<= 0`, `1` (`0.01%`) at `<= 2`, `34` (`0.41%`) at `<= 4`.
+  - `54` photos total (`20` val + `34` test) are flagged in `reports/stage2/near_dup_flagged.csv`.
+  - The four low-confidence classes had `0` flagged photos.
+  - Unnumbered photos at distance `<= 4`: `val` `1/173`, `test` `4/178`.
+- **Limits:** `dhash` finds near-identical copies, not other photos of the same leaf from a different angle, so this is a floor for leakage, not proof of zero; the flagged pairs were not inspected visually.
+- **Baselines on VALIDATION only (`seed=42`):**
+  - Majority class: accuracy `0.1004`, macro-F1 `0.0048`.
+  - Logistic regression (54 colour features): accuracy `0.6536`, macro-F1 `0.5569`.
+  - Random forest (54 colour features): accuracy `0.7582`, macro-F1 `0.6510`.
+  - The deep model must clearly beat accuracy `75.8%` and macro-F1 `0.651`.
+- **Hypothesis (not proven):** Colour statistics alone reach `76%`, which suggests the classes differ in capture conditions (lighting/background/camera). Stage 6 will test this.
+- **Decision:** Keep the split; in Stage 5 report test results on all photos and also without the `34` flagged test photos; macro-F1 is the main metric; convert images to `RGB`.
+
+

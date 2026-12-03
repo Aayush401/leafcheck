@@ -40,6 +40,15 @@
 - **Result:** All unit tests and Ruff checks pass locally; scripts are ready to run on Kaggle against `data.zip` at commit `9e97599868962bd0079b8db4b7f1efa9185fa1e7`.
 - **Next step:** Run `prepare_images.py`, `audit_images.py`, and `baselines.py` on Kaggle and inspect MD5 duplicates, near-duplicates, and validation baseline F1 scores.
 
+## 2026-12-03 — Stage 2 image audit and validation baselines
+
+- **Date:** 2026-12-03
+- **Goal:** Audit all 54,305 images for readability, exact/near duplicates, and set simple colour-feature baselines on validation.
+- **Setup:** Ran `prepare_images.py`, `audit_images.py`, and `baselines.py` (`seed=42`) on Kaggle using `manifests/splits_v2.csv`. Saved `prepare_summary.json`, `audit_summary.json`, `baselines.json`, and `near_dup_flagged.csv` under `reports/stage2/`.
+- **Result:** `54,305/54,305` readable (`256x256`; `54,304` RGB, `1` RGBA); `54,284` distinct MD5s (`21` repeated, `1` cross-split, `0` label conflicts). Near-duplicates (`dhash <= 4`): `val` `20/8,190` (`0.24%`), `test` `34/8,233` (`0.41%`), `0` in low-confidence classes, `1/173` val & `4/178` test unnumbered. Validation baselines (acc / macro-F1): majority `0.1004 / 0.0048`, logistic regression `0.6536 / 0.5569`, random forest `0.7582 / 0.6510`.
+- **Next step:** Train deep model (Stage 3/4) converting all images to RGB, targeting well above `75.8%` acc / `0.651` macro-F1, and plan Stage 5 test evaluation both with and without the 34 flagged test photos.
+
+
 
 
 

@@ -1,0 +1,107 @@
+{
+  "seed": 42,
+  "evaluated_split": "val",
+  "train_photos": 37882,
+  "val_photos": 8190,
+  "num_classes": 38,
+  "models": {
+    "majority_class": {
+      "accuracy": 0.1004,
+      "macro_f1": 0.0048,
+      "worst_5_classes": [
+        {
+          "label": "Apple___Apple_scab",
+          "f1": 0.0,
+          "val_support": 94
+        },
+        {
+          "label": "Apple___Black_rot",
+          "f1": 0.0,
+          "val_support": 92
+        },
+        {
+          "label": "Apple___Cedar_apple_rust",
+          "f1": 0.0,
+          "val_support": 40
+        },
+        {
+          "label": "Apple___healthy",
+          "f1": 0.0,
+          "val_support": 246
+        },
+        {
+          "label": "Blueberry___healthy",
+          "f1": 0.0,
+          "val_support": 223
+        }
+      ]
+    },
+    "logistic_regression": {
+      "accuracy": 0.6536,
+      "macro_f1": 0.5569,
+      "worst_5_classes": [
+        {
+          "label": "Corn_(maize)___Cercospora_leaf_spot Gray_leaf_spot",
+          "f1": 0.0342,
+          "val_support": 104
+        },
+        {
+          "label": "Apple___Cedar_apple_rust",
+          "f1": 0.0488,
+          "val_support": 40
+        },
+        {
+          "label": "Cherry_(including_sour)___Powdery_mildew",
+          "f1": 0.1532,
+          "val_support": 163
+        },
+        {
+          "label": "Tomato___Early_blight",
+          "f1": 0.2972,
+          "val_support": 152
+        },
+        {
+          "label": "Tomato___Target_Spot",
+          "f1": 0.2982,
+          "val_support": 82
+        }
+      ]
+    },
+    "random_forest": {
+      "accuracy": 0.7582,
+      "macro_f1": 0.651,
+      "worst_5_classes": [
+        {
+          "label": "Potato___healthy",
+          "f1": 0.0,
+          "val_support": 24
+        },
+        {
+          "label": "Apple___Cedar_apple_rust",
+          "f1": 0.093,
+          "val_support": 40
+        },
+        {
+          "label": "Corn_(maize)___Cercospora_leaf_spot Gray_leaf_spot",
+          "f1": 0.1176,
+          "val_support": 104
+        },
+        {
+          "label": "Grape___healthy",
+          "f1": 0.3609,
+          "val_support": 100
+        },
+        {
+          "label": "Tomato___Target_Spot",
+          "f1": 0.3836,
+          "val_support": 82
+        }
+      ]
+    }
+  },
+  "library_versions": {
+    "python": "3.13.18",
+    "numpy": "2.1.3",
+    "scikit_learn": "1.6.1"
+  }
+}

@@ -1,0 +1,55 @@
+path,split,nearest_train_path,distance
+raw/color/Corn_(maize)___healthy/6aaf943e-fb16-4f8f-86c5-dc36724e25e5___R.S_HL 0607.JPG,val,raw/color/Corn_(maize)___healthy/49ecc957-9ec7-45f7-a3c9-d1e63cf224df___R.S_HL 0607 copy 2.jpg,0
+raw/color/Corn_(maize)___healthy/f73f38b8-0938-44f2-a229-6baa3114fe40___R.S_HL 0630 copy 3.jpg,val,raw/color/Corn_(maize)___healthy/d2eeaaf5-97f6-4fc0-a2b5-09e98e483648___R.S_HL 0630 copy.jpg,2
+raw/color/Cherry_(including_sour)___healthy/16952b2d-daf9-47c6-b15e-c2c465bd5cf0___JR_HL 9882.JPG,val,raw/color/Cherry_(including_sour)___healthy/33ebcc8a-b2a9-4ae0-b95a-670e01b81c01___JR_HL 9694.JPG,3
+raw/color/Cherry_(including_sour)___healthy/a0f50c57-dd13-45a8-b9d3-b8f270e496f0___JR_HL 4314.JPG,val,raw/color/Cherry_(including_sour)___healthy/9705f45b-e0e3-4d0e-a0f0-ad1c9b3b32a0___JR_HL 4311.JPG,4
+raw/color/Orange___Haunglongbing_(Citrus_greening)/4759513c-74cf-4222-b5e2-8116f04ef545___UF.Citrus_HLB_Lab 1314.JPG,val,raw/color/Orange___Haunglongbing_(Citrus_greening)/603c3f3d-4857-4a65-b5dd-db5b6197af28___UF.Citrus_HLB_Lab 0118.JPG,4
+raw/color/Orange___Haunglongbing_(Citrus_greening)/2cba74b9-b924-4791-87fa-75d35323cfaf___CREC_HLB 5299.JPG,val,raw/color/Orange___Haunglongbing_(Citrus_greening)/52be8aec-bced-4123-907a-d6281bcd8a0e___CREC_HLB 7587.JPG,4
+raw/color/Orange___Haunglongbing_(Citrus_greening)/dea9aa6e-e872-44b6-9a17-775308bd5dab___UF.Citrus_HLB_Lab 9835.JPG,val,raw/color/Orange___Haunglongbing_(Citrus_greening)/76e2b2d5-992e-4d06-aeb6-4335b3b7e164___UF.Citrus_HLB_Lab 9877.JPG,4
+raw/color/Orange___Haunglongbing_(Citrus_greening)/ff2954a1-e993-447a-a6f9-e85ec9d93533___CREC_HLB 6533.JPG,val,raw/color/Orange___Haunglongbing_(Citrus_greening)/1b06b87a-538c-488c-9db2-3849abdeba09___CREC_HLB 6445.JPG,4
+raw/color/Soybean___healthy/b22f2758-59c2-48dc-8933-da544082304c___RS_HL 6283.JPG,val,raw/color/Soybean___healthy/aeeb787e-97c2-403a-941d-925e553909c8___RS_HL 6358.JPG,4
+raw/color/Soybean___healthy/308b75e8-49e7-4168-9796-9c49875cc403___RS_HL 6214.JPG,val,raw/color/Tomato___Bacterial_spot/638774fe-d7e6-4920-a8d9-e39b9c308474___GCREC_Bact.Sp 5806.JPG,4
+raw/color/Soybean___healthy/dd4bf9f1-3395-478e-a7b5-2caacdf8c2cd___RS_HL 6159.JPG,val,raw/color/Tomato___Leaf_Mold/aac3fb74-6413-4f4b-ba38-82fe0f2f135d___Crnl_L.Mold 8942.JPG,4
+raw/color/Soybean___healthy/1dc700ed-063d-45fb-a9e7-51e8c37f83e6___RS_HL 6174.JPG,val,raw/color/Soybean___healthy/216d875e-1645-45bf-8578-f6496d9b12b1___RS_HL 6795.JPG,4
+raw/color/Soybean___healthy/6dd79096-40a9-4b5c-b138-1c8455831b8c___RS_HL 7452.JPG,val,"raw/color/Pepper,_bell___healthy/95c8741a-b5a8-4e49-baad-2015bcaf5c3f___JR_HL 5811.JPG",4
+raw/color/Soybean___healthy/c3e40812-76aa-4c76-8aac-3fcacd1d1bbb___RS_HL 3561.JPG,val,raw/color/Soybean___healthy/973719cd-640f-4fea-986a-503a5efb4595___RS_HL 3955.JPG,4
+raw/color/Tomato___healthy/2a089ff8-0fcf-4b18-b746-f997e3b18065___GH_HL Leaf 456.1.JPG,val,raw/color/Tomato___healthy/38f54137-3e02-48fb-9fc1-0d444a13c40b___GH_HL Leaf 456.JPG,4
+"raw/color/Pepper,_bell___healthy/cbc69440-99b0-46b4-ba9d-faf487692528___JR_HL 8674.JPG",val,raw/color/Soybean___healthy/216d875e-1645-45bf-8578-f6496d9b12b1___RS_HL 6795.JPG,4
+raw/color/Tomato___Tomato_Yellow_Leaf_Curl_Virus/906f8e46-f387-4d39-9d7d-08df032222e0___UF.GRC_YLCV_Lab 02498.JPG,val,raw/color/Tomato___Tomato_Yellow_Leaf_Curl_Virus/f591877b-3f56-491c-b522-8a192a92e78e___UF.GRC_YLCV_Lab 02503.JPG,4
+"raw/color/Pepper,_bell___Bacterial_spot/3294ec88-cc8d-4e3a-af08-f2f9d7f4a73b___JR_B.Spot 3196.JPG",val,"raw/color/Pepper,_bell___Bacterial_spot/b8c7fc71-e9f0-4246-9a64-f535eba91fa4___JR_B.Spot 3302.JPG",4
+raw/color/Orange___Haunglongbing_(Citrus_greening)/bfc23629-c9cd-4c81-b6b0-d11f07dbc204___CREC_HLB 7824.JPG,val,raw/color/Orange___Haunglongbing_(Citrus_greening)/26680011-8f2c-4099-b7ff-574a349d1146___CREC_HLB 7242.JPG,4
+raw/color/Grape___Esca_(Black_Measles)/79823d7a-f18b-425b-986d-b0e10e252c71___FAM_B.Msls 3961.JPG,val,raw/color/Grape___Leaf_blight_(Isariopsis_Leaf_Spot)/dde6a496-e297-4d30-8cbb-eda1b202b841___FAM_L.Blight 1472.JPG,4
+raw/color/Apple___healthy/177523d1-d9b9-4ba5-94b9-22d5832aa664___RS_HL 5762.JPG,test,raw/color/Cherry_(including_sour)___healthy/f56f164c-2350-4663-a6bf-92188361eeba___JR_HL 9555.JPG,4
+raw/color/Corn_(maize)___Northern_Leaf_Blight/0fb76874-6a95-4071-87aa-aa1bfe63f815___RS_NLB 3979.JPG,test,raw/color/Peach___Bacterial_spot/1f12cfba-3acd-458c-9a6c-9be0a4c7668b___Rutg._Bact.S 1722.JPG,4
+raw/color/Corn_(maize)___healthy/94203353-1fc1-4092-95d1-c8672077776c___R.S_HL 0635 copy.jpg,test,raw/color/Cherry_(including_sour)___Powdery_mildew/ddfca5ac-a909-43ca-b8c7-66aeb996c8ad___FREC_Pwd.M 5036.JPG,4
+raw/color/Orange___Haunglongbing_(Citrus_greening)/9b95a55c-1769-4023-a5cd-a5f0b7abb299___CREC_HLB 5526.JPG,test,raw/color/Orange___Haunglongbing_(Citrus_greening)/35f16024-14f3-43d6-8e35-8acf193f5753___CREC_HLB 6402.JPG,4
+raw/color/Orange___Haunglongbing_(Citrus_greening)/12cdd2cb-4525-4541-8a77-b11fa18a67e7___UF.Citrus_HLB_Lab 1655.JPG,test,raw/color/Orange___Haunglongbing_(Citrus_greening)/6feaec83-5657-48c0-82e8-06d89c85b34b___UF.Citrus_HLB_Lab 0022.JPG,3
+raw/color/Orange___Haunglongbing_(Citrus_greening)/59e1ae0e-d094-45ad-ad3e-1385e3218922___CREC_HLB 4121.JPG,test,raw/color/Orange___Haunglongbing_(Citrus_greening)/67fb9c9b-cf65-44c3-8fa4-0851dc61d4ea___CREC_HLB 6400.JPG,4
+raw/color/Orange___Haunglongbing_(Citrus_greening)/e251d1bd-559b-475c-b82b-3c8d05caf916___CREC_HLB 4379.JPG,test,raw/color/Orange___Haunglongbing_(Citrus_greening)/e5e2cdea-35bb-4833-a48a-88bfdf0e9ab0___CREC_HLB 7571.JPG,4
+raw/color/Orange___Haunglongbing_(Citrus_greening)/ba8af517-ae00-474e-b6a7-9b5031419cf4___CREC_HLB 4220.JPG,test,raw/color/Orange___Haunglongbing_(Citrus_greening)/50ea6eb1-ea91-406c-bceb-e3b923d56dbd___CREC_HLB 7849.JPG,4
+raw/color/Soybean___healthy/36d6f94a-7f8c-48c0-a6c5-0399302bc22b___RS_HL 6227.JPG,test,raw/color/Soybean___healthy/aeeb787e-97c2-403a-941d-925e553909c8___RS_HL 6358.JPG,4
+raw/color/Soybean___healthy/cbe4eac0-dd7f-4a84-9fde-ad432fcde88a___RS_HL 5689 1.JPG,test,"raw/color/Pepper,_bell___healthy/fcc91cef-9892-4eb2-a3f0-36bdc4e11f59___JR_HL 7687.JPG",4
+raw/color/Soybean___healthy/67d2f3a2-4e04-4410-9168-df251b01aeff___RS_HL 5692 1.JPG,test,raw/color/Soybean___healthy/d09dabd7-0e9b-450d-af71-6e432ff9119b___RS_HL 5701 1.JPG,4
+raw/color/Soybean___healthy/71d9bcf3-50ed-46e5-82df-165ed52ad09c___RS_HL 5549 1.JPG,test,raw/color/Soybean___healthy/54160541-7a25-4e67-910a-1e948de2124e___RS_HL 4075.JPG,4
+raw/color/Soybean___healthy/d7ecd9d1-eb91-4567-90a1-617746cec736___RS_HL 3254.JPG,test,raw/color/Apple___Cedar_apple_rust/24f68f21-8edb-49df-b0f1-d75ac66631fd___FREC_C.Rust 9937.JPG,4
+raw/color/Soybean___healthy/50e4f882-3a7b-4867-a241-a5c72a0490af___RS_HL 5577 1.JPG,test,"raw/color/Pepper,_bell___healthy/32aa6f21-cdb9-41a8-8135-cd07c9341b25___JR_HL 5961.JPG",4
+raw/color/Soybean___healthy/8b220614-a58f-4d24-b515-0a0c65330abe___RS_HL 4323.JPG,test,raw/color/Soybean___healthy/5c945f78-462f-4610-b416-6aae48ec0b55___RS_HL 3566.JPG,4
+raw/color/Tomato___healthy/5153c319-4ab2-4ad0-af02-37219b0766d3___GH_HL Leaf 500.3.JPG,test,raw/color/Tomato___healthy/e6fdaad9-b536-46c3-a819-faf414cfbf47___GH_HL Leaf 500.2.JPG,4
+raw/color/Tomato___healthy/e786ac89-29fe-47e3-b49e-b9a9ee7edd9d___GH_HL Leaf 342.1.JPG,test,raw/color/Tomato___healthy/37aad83b-7ff8-4b35-b3ed-fb8e0f54910b___GH_HL Leaf 342.1.JPG,0
+raw/color/Tomato___healthy/48a36957-9e8e-4a17-b789-e775ea4bc523___GH_HL Leaf 254.1.JPG,test,raw/color/Tomato___healthy/e2085395-2d3c-4698-ad7f-da9fdc73c4d1___GH_HL Leaf 254.JPG,3
+raw/color/Grape___Black_rot/5e12ba62-8d95-4348-9278-6ec81b8b7eea___FAM_B.Rot 3186.JPG,test,raw/color/Grape___Black_rot/3588f6c1-e117-4f85-b9e5-b2082d6dcf52___FAM_B.Rot 3419.JPG,4
+raw/color/Grape___Black_rot/1f20a91e-f33c-4e38-937d-ee259477211e___FAM_B.Rot 5016.JPG,test,raw/color/Grape___Black_rot/9fa2219a-57c9-4938-9221-0365a180397d___FAM_B.Rot 0751.JPG,4
+"raw/color/Pepper,_bell___healthy/088fa58f-14a5-476b-b0d6-e2a2d8a1dd2a___JR_HL 7643.JPG",test,raw/color/Soybean___healthy/aeeb787e-97c2-403a-941d-925e553909c8___RS_HL 6358.JPG,4
+raw/color/Peach___Bacterial_spot/bd21eadc-29b3-41a2-8754-5c561d3aff4a___Rut._Bact.S 1448.JPG,test,raw/color/Peach___Bacterial_spot/a2524d53-667b-49d1-bda8-8515143b1293___Rutg._Bact.S 2300.JPG,4
+raw/color/Tomato___Spider_mites Two-spotted_spider_mite/e13060fe-90fb-49c9-ab46-9a4cfd68c02a___Com.G_SpM_FL 1749.JPG,test,raw/color/Tomato___Target_Spot/c6fc37bf-8462-49c9-ac5c-a5f078e34ea4___Com.G_TgS_FL 7958.JPG,4
+raw/color/Apple___Cedar_apple_rust/9dad463d-4f26-4fa5-b500-7b85613dbf46___FREC_C.Rust 9824.JPG,test,raw/color/Corn_(maize)___healthy/515cfd7f-995c-4843-93f7-dc2c012db476___R.S_HL 7877 copy 2.jpg,4
+raw/color/Tomato___Late_blight/d674cbf6-0cdc-407a-97ea-c3f53f2c51e4___GH_HL Leaf 170.JPG,test,raw/color/Tomato___healthy/883b7c13-7aef-4ae9-bd70-065a16226e9d___GH_HL Leaf 170.1.JPG,4
+raw/color/Orange___Haunglongbing_(Citrus_greening)/11281e98-333a-4252-9e79-be353024a033___CREC_HLB 4776.JPG,test,raw/color/Orange___Haunglongbing_(Citrus_greening)/67c00966-9be7-4fea-a944-9e936837e3de___CREC_HLB 4766.JPG,4
+raw/color/Soybean___healthy/477d1d19-3148-4166-b1b7-67ac1ad5aa2c___RS_HL 6372.JPG,test,raw/color/Soybean___healthy/1bc8190f-f190-425b-8d15-5ec58c2991fc___RS_HL 6904.JPG,4
+raw/color/Soybean___healthy/f69d7747-06ef-454b-81b1-17d826bc622e___RS_HL 4931.JPG,test,raw/color/Soybean___healthy/acb3ebf6-3f3c-4ada-89f6-8750538129a8___RS_HL 4645.JPG,4
+raw/color/Peach___healthy/7aca3720-b4c3-4eb8-96a7-44079b3d5171___Rutg._HL 3616.JPG,test,raw/color/Peach___Bacterial_spot/1df78012-4b87-40f4-bfa1-b868465c0b4d___Rut._Bact.S 1263.JPG,4
+raw/color/Peach___healthy/ad535bed-68fa-4808-94b3-f2d7472f23f3___Rutg._HL 2478.JPG,test,raw/color/Peach___healthy/35d97a27-1462-4c2a-9e56-840ddb6a034b___Rutg._HL 3509.JPG,4
+raw/color/Tomato___Bacterial_spot/a2347956-94dc-441c-80b4-f663e8b2edbd___GCREC_Bact.Sp 6054.JPG,test,raw/color/Tomato___Tomato_Yellow_Leaf_Curl_Virus/f6d5ad61-dfaf-4083-a9af-1b0755ec0a5d___YLCV_GCREC 2381.JPG,4
+raw/color/Peach___Bacterial_spot/44bc270e-a7d4-456a-8fae-d75ba2ec6244___Rut._Bact.S 1296.JPG,test,raw/color/Peach___Bacterial_spot/543187bc-cb00-4093-8d3c-bd23b52cda3c___Rut._Bact.S 1140.JPG,4
+raw/color/Peach___Bacterial_spot/4fd4fd59-b5ad-4ff5-9c3b-3d5c74a23361___Rut._Bact.S 0767.JPG,test,raw/color/Peach___Bacterial_spot/a7b3c4d8-c94c-4cac-901b-fb6c9624e7a3___Rut._Bact.S 0970.JPG,3
+raw/color/Peach___Bacterial_spot/44374a48-d73b-488f-bd16-6fea7e27f8cb___Rut._Bact.S 0764.JPG,test,raw/color/Peach___Bacterial_spot/c981ad37-f87c-43df-8577-4dc4f32551ff___Rut._Bact.S 0749.JPG,4

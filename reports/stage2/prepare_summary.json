@@ -1,0 +1,25 @@
+{
+  "dataset": "mohanty/PlantVillage",
+  "dataset_commit_sha": "9e97599868962bd0079b8db4b7f1efa9185fa1e7",
+  "zip_prefix": "",
+  "total_manifest_paths": 54305,
+  "readable_images": 54305,
+  "unreadable_count": 0,
+  "unreadable_files": [],
+  "image_size_counts": {
+    "256x256": 54305
+  },
+  "mode_counts": {
+    "RGB": 54304,
+    "RGBA": 1
+  },
+  "bytes_stats": {
+    "min": 3440,
+    "max": 121652,
+    "mean": 15666.8,
+    "median": 15956,
+    "total": 850785369
+  },
+  "distinct_md5_count": 54284,
+  "duplicate_md5_groups": 21
+}

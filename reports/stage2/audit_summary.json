@@ -1,0 +1,573 @@
+{
+  "total_audited_rows": 54305,
+  "exact_duplicates": {
+    "cross_split_md5_count": 1,
+    "cross_split_md5s": [
+      {
+        "md5": "3dab5eb1192b5c43fd3015490cf0b18f",
+        "splits": [
+          "test",
+          "train"
+        ],
+        "labels": [
+          "Tomato___healthy"
+        ],
+        "paths": [
+          "raw/color/Tomato___healthy/e786ac89-29fe-47e3-b49e-b9a9ee7edd9d___GH_HL Leaf 342.1.JPG",
+          "raw/color/Tomato___healthy/37aad83b-7ff8-4b35-b3ed-fb8e0f54910b___GH_HL Leaf 342.1.JPG"
+        ]
+      }
+    ],
+    "label_noise_md5_count": 0,
+    "label_noise_md5s": []
+  },
+  "near_duplicates": {
+    "val": {
+      "overall": {
+        "total": 8190,
+        "le_0": {
+          "count": 1,
+          "pct": 0.01
+        },
+        "le_2": {
+          "count": 2,
+          "pct": 0.02
+        },
+        "le_4": {
+          "count": 20,
+          "pct": 0.24
+        }
+      },
+      "by_group_type": {
+        "leafmap": {
+          "total": 6335,
+          "le_0": {
+            "count": 0,
+            "pct": 0.0
+          },
+          "le_2": {
+            "count": 0,
+            "pct": 0.0
+          },
+          "le_4": {
+            "count": 16,
+            "pct": 0.25
+          }
+        },
+        "proxy": {
+          "total": 1855,
+          "le_0": {
+            "count": 1,
+            "pct": 0.05
+          },
+          "le_2": {
+            "count": 2,
+            "pct": 0.11
+          },
+          "le_4": {
+            "count": 4,
+            "pct": 0.22
+          }
+        }
+      },
+      "by_class_confidence": {
+        "low": {
+          "total": 532,
+          "le_0": {
+            "count": 0,
+            "pct": 0.0
+          },
+          "le_2": {
+            "count": 0,
+            "pct": 0.0
+          },
+          "le_4": {
+            "count": 0,
+            "pct": 0.0
+          }
+        },
+        "normal": {
+          "total": 7658,
+          "le_0": {
+            "count": 1,
+            "pct": 0.01
+          },
+          "le_2": {
+            "count": 2,
+            "pct": 0.03
+          },
+          "le_4": {
+            "count": 20,
+            "pct": 0.26
+          }
+        }
+      },
+      "top_10_classes": [
+        {
+          "label": "Cherry_(including_sour)___healthy",
+          "total": 128,
+          "le_0": {
+            "count": 0,
+            "pct": 0.0
+          },
+          "le_2": {
+            "count": 0,
+            "pct": 0.0
+          },
+          "le_4": {
+            "count": 2,
+            "pct": 1.56
+          }
+        },
+        {
+          "label": "Corn_(maize)___healthy",
+          "total": 174,
+          "le_0": {
+            "count": 1,
+            "pct": 0.57
+          },
+          "le_2": {
+            "count": 2,
+            "pct": 1.15
+          },
+          "le_4": {
+            "count": 2,
+            "pct": 1.15
+          }
+        },
+        {
+          "label": "Soybean___healthy",
+          "total": 763,
+          "le_0": {
+            "count": 0,
+            "pct": 0.0
+          },
+          "le_2": {
+            "count": 0,
+            "pct": 0.0
+          },
+          "le_4": {
+            "count": 6,
+            "pct": 0.79
+          }
+        },
+        {
+          "label": "Pepper,_bell___Bacterial_spot",
+          "total": 152,
+          "le_0": {
+            "count": 0,
+            "pct": 0.0
+          },
+          "le_2": {
+            "count": 0,
+            "pct": 0.0
+          },
+          "le_4": {
+            "count": 1,
+            "pct": 0.66
+          }
+        },
+        {
+          "label": "Orange___Haunglongbing_(Citrus_greening)",
+          "total": 822,
+          "le_0": {
+            "count": 0,
+            "pct": 0.0
+          },
+          "le_2": {
+            "count": 0,
+            "pct": 0.0
+          },
+          "le_4": {
+            "count": 5,
+            "pct": 0.61
+          }
+        },
+        {
+          "label": "Grape___Esca_(Black_Measles)",
+          "total": 208,
+          "le_0": {
+            "count": 0,
+            "pct": 0.0
+          },
+          "le_2": {
+            "count": 0,
+            "pct": 0.0
+          },
+          "le_4": {
+            "count": 1,
+            "pct": 0.48
+          }
+        },
+        {
+          "label": "Pepper,_bell___healthy",
+          "total": 226,
+          "le_0": {
+            "count": 0,
+            "pct": 0.0
+          },
+          "le_2": {
+            "count": 0,
+            "pct": 0.0
+          },
+          "le_4": {
+            "count": 1,
+            "pct": 0.44
+          }
+        },
+        {
+          "label": "Tomato___healthy",
+          "total": 241,
+          "le_0": {
+            "count": 0,
+            "pct": 0.0
+          },
+          "le_2": {
+            "count": 0,
+            "pct": 0.0
+          },
+          "le_4": {
+            "count": 1,
+            "pct": 0.41
+          }
+        },
+        {
+          "label": "Tomato___Tomato_Yellow_Leaf_Curl_Virus",
+          "total": 888,
+          "le_0": {
+            "count": 0,
+            "pct": 0.0
+          },
+          "le_2": {
+            "count": 0,
+            "pct": 0.0
+          },
+          "le_4": {
+            "count": 1,
+            "pct": 0.11
+          }
+        },
+        {
+          "label": "Tomato___Tomato_mosaic_virus",
+          "total": 100,
+          "le_0": {
+            "count": 0,
+            "pct": 0.0
+          },
+          "le_2": {
+            "count": 0,
+            "pct": 0.0
+          },
+          "le_4": {
+            "count": 0,
+            "pct": 0.0
+          }
+        }
+      ],
+      "unnumbered_photos": {
+        "total": 173,
+        "le_0": {
+          "count": 0,
+          "pct": 0.0
+        },
+        "le_2": {
+          "count": 0,
+          "pct": 0.0
+        },
+        "le_4": {
+          "count": 1,
+          "pct": 0.58
+        }
+      },
+      "corn_healthy": {
+        "total": 174,
+        "le_0": {
+          "count": 1,
+          "pct": 0.57
+        },
+        "le_2": {
+          "count": 2,
+          "pct": 1.15
+        },
+        "le_4": {
+          "count": 2,
+          "pct": 1.15
+        }
+      }
+    },
+    "test": {
+      "overall": {
+        "total": 8233,
+        "le_0": {
+          "count": 1,
+          "pct": 0.01
+        },
+        "le_2": {
+          "count": 1,
+          "pct": 0.01
+        },
+        "le_4": {
+          "count": 34,
+          "pct": 0.41
+        }
+      },
+      "by_group_type": {
+        "leafmap": {
+          "total": 6354,
+          "le_0": {
+            "count": 0,
+            "pct": 0.0
+          },
+          "le_2": {
+            "count": 0,
+            "pct": 0.0
+          },
+          "le_4": {
+            "count": 28,
+            "pct": 0.44
+          }
+        },
+        "proxy": {
+          "total": 1879,
+          "le_0": {
+            "count": 1,
+            "pct": 0.05
+          },
+          "le_2": {
+            "count": 1,
+            "pct": 0.05
+          },
+          "le_4": {
+            "count": 6,
+            "pct": 0.32
+          }
+        }
+      },
+      "by_class_confidence": {
+        "low": {
+          "total": 614,
+          "le_0": {
+            "count": 0,
+            "pct": 0.0
+          },
+          "le_2": {
+            "count": 0,
+            "pct": 0.0
+          },
+          "le_4": {
+            "count": 0,
+            "pct": 0.0
+          }
+        },
+        "normal": {
+          "total": 7619,
+          "le_0": {
+            "count": 1,
+            "pct": 0.01
+          },
+          "le_2": {
+            "count": 1,
+            "pct": 0.01
+          },
+          "le_4": {
+            "count": 34,
+            "pct": 0.45
+          }
+        }
+      },
+      "top_10_classes": [
+        {
+          "label": "Peach___healthy",
+          "total": 54,
+          "le_0": {
+            "count": 0,
+            "pct": 0.0
+          },
+          "le_2": {
+            "count": 0,
+            "pct": 0.0
+          },
+          "le_4": {
+            "count": 2,
+            "pct": 3.7
+          }
+        },
+        {
+          "label": "Apple___Cedar_apple_rust",
+          "total": 40,
+          "le_0": {
+            "count": 0,
+            "pct": 0.0
+          },
+          "le_2": {
+            "count": 0,
+            "pct": 0.0
+          },
+          "le_4": {
+            "count": 1,
+            "pct": 2.5
+          }
+        },
+        {
+          "label": "Tomato___healthy",
+          "total": 237,
+          "le_0": {
+            "count": 1,
+            "pct": 0.42
+          },
+          "le_2": {
+            "count": 1,
+            "pct": 0.42
+          },
+          "le_4": {
+            "count": 3,
+            "pct": 1.27
+          }
+        },
+        {
+          "label": "Soybean___healthy",
+          "total": 764,
+          "le_0": {
+            "count": 0,
+            "pct": 0.0
+          },
+          "le_2": {
+            "count": 0,
+            "pct": 0.0
+          },
+          "le_4": {
+            "count": 9,
+            "pct": 1.18
+          }
+        },
+        {
+          "label": "Peach___Bacterial_spot",
+          "total": 347,
+          "le_0": {
+            "count": 0,
+            "pct": 0.0
+          },
+          "le_2": {
+            "count": 0,
+            "pct": 0.0
+          },
+          "le_4": {
+            "count": 4,
+            "pct": 1.15
+          }
+        },
+        {
+          "label": "Grape___Black_rot",
+          "total": 176,
+          "le_0": {
+            "count": 0,
+            "pct": 0.0
+          },
+          "le_2": {
+            "count": 0,
+            "pct": 0.0
+          },
+          "le_4": {
+            "count": 2,
+            "pct": 1.14
+          }
+        },
+        {
+          "label": "Orange___Haunglongbing_(Citrus_greening)",
+          "total": 825,
+          "le_0": {
+            "count": 0,
+            "pct": 0.0
+          },
+          "le_2": {
+            "count": 0,
+            "pct": 0.0
+          },
+          "le_4": {
+            "count": 6,
+            "pct": 0.73
+          }
+        },
+        {
+          "label": "Corn_(maize)___healthy",
+          "total": 174,
+          "le_0": {
+            "count": 0,
+            "pct": 0.0
+          },
+          "le_2": {
+            "count": 0,
+            "pct": 0.0
+          },
+          "le_4": {
+            "count": 1,
+            "pct": 0.57
+          }
+        },
+        {
+          "label": "Pepper,_bell___healthy",
+          "total": 218,
+          "le_0": {
+            "count": 0,
+            "pct": 0.0
+          },
+          "le_2": {
+            "count": 0,
+            "pct": 0.0
+          },
+          "le_4": {
+            "count": 1,
+            "pct": 0.46
+          }
+        },
+        {
+          "label": "Apple___healthy",
+          "total": 244,
+          "le_0": {
+            "count": 0,
+            "pct": 0.0
+          },
+          "le_2": {
+            "count": 0,
+            "pct": 0.0
+          },
+          "le_4": {
+            "count": 1,
+            "pct": 0.41
+          }
+        }
+      ],
+      "unnumbered_photos": {
+        "total": 178,
+        "le_0": {
+          "count": 1,
+          "pct": 0.56
+        },
+        "le_2": {
+          "count": 1,
+          "pct": 0.56
+        },
+        "le_4": {
+          "count": 4,
+          "pct": 2.25
+        }
+      },
+      "corn_healthy": {
+        "total": 174,
+        "le_0": {
+          "count": 0,
+          "pct": 0.0
+        },
+        "le_2": {
+          "count": 0,
+          "pct": 0.0
+        },
+        "le_4": {
+          "count": 1,
+          "pct": 0.57
+        }
+      }
+    }
+  },
+  "near_dup_flagged_count": 54
+}
