@@ -102,8 +102,8 @@ def assign_leaf_groups(
 
 def assign_proxy_groups(
     rows: Sequence[Mapping[str, Any]],
-    gap: int = 10,
-    max_block: int = 60,
+    gap: int = 20,
+    max_block: int = 250,
 ) -> list[tuple[str, str]]:
     """Assign proximity-based proxy groups to rows without a leaf-map entry.
 
@@ -164,8 +164,8 @@ def assign_proxy_groups(
 
 def estimate_proxy_leakage(
     matched_rows: Sequence[Mapping[str, Any]],
-    gap: int = 10,
-    max_block: int = 60,
+    gap: int = 20,
+    max_block: int = 250,
     fracs: tuple[float, float, float] = (0.70, 0.15, 0.15),
     seeds: Sequence[int] | int = 20,
     split_fn: Callable[..., list[str]] | None = None,
@@ -202,3 +202,34 @@ def estimate_proxy_leakage(
         leakage_pcts.append(100.0 * leaked_photos / total_photos)
 
     return sum(leakage_pcts) / len(leakage_pcts)
+
+
+def compute_leakage_metrics(
+    matched_leakage_pct: float,
+    num_proxy_photos: int,
+    total_photos: int,
+) -> dict[str, float]:
+    """Scale matched-photo leakage % to estimated leaked photos across the full dataset."""
+    if total_photos <= 0:
+        raise ValueError(f"total_photos must be > 0 (got {total_photos}).")
+    if num_proxy_photos < 0:
+        raise ValueError(f"num_proxy_photos must be >= 0 (got {num_proxy_photos}).")
+
+    rate = matched_leakage_pct / 100.0
+    est_leaked_photos = rate * num_proxy_photos
+    est_leaked_pct_all = 100.0 * est_leaked_photos / total_photos
+    return {
+        "matched_leakage_rate": rate,
+        "matched_leakage_pct": matched_leakage_pct,
+        "est_leaked_photos": est_leaked_photos,
+        "est_leaked_pct_all": est_leaked_pct_all,
+    }
+
+
+def check_leakage_guardrail(est_leaked_pct_all: float, max_pct_all: float = 0.5) -> None:
+    """Raise RuntimeError if estimated dataset-wide proxy leakage exceeds max_pct_all."""
+    if est_leaked_pct_all > max_pct_all:
+        raise RuntimeError(
+            f"Estimated proxy leakage across all photos is {est_leaked_pct_all:.4f}%, "
+            f"exceeding the {max_pct_all:.2f}% limit."
+        )

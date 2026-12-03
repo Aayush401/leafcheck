@@ -56,6 +56,11 @@ def make_group_split(
         groups = sorted(sizes_map)
         n_groups = len(groups)
 
+        if n_groups < 3:
+            for gid in groups:
+                group_to_split[gid] = "train"
+            continue
+
         perm = rng.permutation(n_groups)
         shuffled_groups = [groups[int(i)] for i in perm]
 
@@ -99,6 +104,7 @@ def validate_splits(
     valid_splits = set(SPLIT_NAMES)
     group_splits: dict[str, set[str]] = defaultdict(set)
     class_splits: dict[Any, set[str]] = defaultdict(set)
+    class_groups: dict[Any, set[str]] = defaultdict(set)
 
     for idx, (group_id, label, split_name) in enumerate(
         zip(group_ids, labels, splits, strict=True)
@@ -109,6 +115,7 @@ def validate_splits(
             raise AssertionError(f"Unexpected split name: {split_name!r}.")
         group_splits[group_id].add(split_name)
         class_splits[label].add(split_name)
+        class_groups[label].add(group_id)
 
     leaked_groups = {
         gid: sorted(seen) for gid, seen in group_splits.items() if len(seen) > 1
@@ -122,10 +129,21 @@ def validate_splits(
     missing_classes = {
         label: sorted(valid_splits - seen)
         for label, seen in class_splits.items()
-        if seen != valid_splits
+        if len(class_groups[label]) >= 3 and seen != valid_splits
     }
     if missing_classes:
         sample = list(missing_classes.items())[:5]
         raise AssertionError(
             f"Some classes are missing from one or more splits; sample: {sample}"
+        )
+
+    bad_small_classes = {
+        label: sorted(seen)
+        for label, seen in class_splits.items()
+        if len(class_groups[label]) < 3 and seen != {"train"}
+    }
+    if bad_small_classes:
+        sample = list(bad_small_classes.items())[:5]
+        raise AssertionError(
+            f"Classes with < 3 groups must go to train only; sample: {sample}"
         )

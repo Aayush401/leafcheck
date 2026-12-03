@@ -16,3 +16,12 @@
 - **Result:** 40,490 direct matches + 621 alias matches = 41,111 verified `leafmap` photos; 13,194 (~24%) unmatched photos assigned proxy groups. Matched leaves show median span 3 (90th pct 9; 6/7,776 interleaved), and authors' split shares 2 matched leaves.
 - **Next step:** Run `scripts/make_splits.py` on Kaggle/networked environment to generate `manifests/splits_v2.csv` and `manifests/splits_v2_meta.json` and check proxy leakage and class counts.
 
+## 2026-12-03 — Proxy sweep and whole-dataset leakage guardrail
+
+- **Date:** 2026-12-03
+- **Goal:** Tune proxy grouping parameters (`gap`, `max_block`) and fix the leakage guardrail denominator.
+- **Setup:** Measured 20-seed matched-photo leakage on Kaggle across `(gap, max_block)` combinations: `(20, 60) = 4.65%`, `(20, 120) = 2.69%`, `(20, 250) = 1.82%`, `(20, no cap) = 0.83%` (with blocks up to 2,151–2,619 photos). Updated defaults to `gap=20, max_block=250`, switched guardrail to `est_leaked_pct_all <= 0.5%` (scaling matched rate by `num_proxy_photos / 54,305`), added per-class verified/proxy/share reporting, and marked `< 3`-group classes `NOT EVALUABLE` (train-only).
+- **Result:** At `(20, 250)`, `1.82%` matched rate over `13,194` proxy photos yields ~`240` estimated leaked photos (`0.44%` of 54,305), passing the `0.5%` guardrail while keeping blocks splittable.
+- **Next step:** Re-run `scripts/make_splits.py` on Kaggle to generate `manifests/splits_v2.csv` and `manifests/splits_v2_meta.json`, inspect any class share warnings, and commit the generated manifests.
+
+

@@ -7,6 +7,8 @@ import pytest
 from leafcheck.leafgroups import (
     assign_leaf_groups,
     assign_proxy_groups,
+    check_leakage_guardrail,
+    compute_leakage_metrics,
     estimate_proxy_leakage,
     parse_path,
 )
@@ -152,3 +154,23 @@ def test_estimate_proxy_leakage_zero_when_blocks_align() -> None:
         matched_rows, gap=10, max_block=60, fracs=(0.70, 0.15, 0.15), seeds=range(20)
     )
     assert leakage == 0.0
+
+
+def test_est_leaked_pct_all_arithmetic() -> None:
+    """compute_leakage_metrics scales matched-photo leakage rate to proxy photos / total."""
+    metrics = compute_leakage_metrics(
+        matched_leakage_pct=2.0,
+        num_proxy_photos=250,
+        total_photos=1000,
+    )
+    assert metrics["matched_leakage_rate"] == pytest.approx(0.02)
+    assert metrics["matched_leakage_pct"] == pytest.approx(2.0)
+    assert metrics["est_leaked_photos"] == pytest.approx(5.0)
+    assert metrics["est_leaked_pct_all"] == pytest.approx(0.5)
+
+
+def test_leakage_guardrail_stops_above_half_percent() -> None:
+    """check_leakage_guardrail allows <= 0.5% and raises RuntimeError above 0.5%."""
+    check_leakage_guardrail(0.50, max_pct_all=0.5)
+    with pytest.raises(RuntimeError, match="exceeding the 0.50% limit"):
+        check_leakage_guardrail(0.51, max_pct_all=0.5)

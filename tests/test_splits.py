@@ -106,3 +106,57 @@ def test_validate_splits_catches_leakage() -> None:
 
     with pytest.raises(AssertionError, match="more than one split"):
         validate_splits(group_ids=group_ids, labels=labels, splits=splits)
+
+
+def test_class_with_fewer_than_three_groups_goes_to_train_only() -> None:
+    """Classes with < 3 groups must go entirely to train and pass validate_splits."""
+    group_ids = [
+        "tiny1_g0",
+        "tiny1_g0",
+        "tiny2_g0",
+        "tiny2_g1",
+        "ok_g0",
+        "ok_g1",
+        "ok_g2",
+        "ok_g3",
+        "ok_g4",
+        "ok_g5",
+    ]
+    labels = [
+        "Tiny1",
+        "Tiny1",
+        "Tiny2",
+        "Tiny2",
+        "Normal",
+        "Normal",
+        "Normal",
+        "Normal",
+        "Normal",
+        "Normal",
+    ]
+
+    splits = make_group_split(group_ids, labels, fracs=(0.70, 0.15, 0.15), seed=42)
+    assert [s for lbl, s in zip(labels, splits, strict=True) if lbl == "Tiny1"] == [
+        "train",
+        "train",
+    ]
+    assert [s for lbl, s in zip(labels, splits, strict=True) if lbl == "Tiny2"] == [
+        "train",
+        "train",
+    ]
+    assert {s for lbl, s in zip(labels, splits, strict=True) if lbl == "Normal"} == {
+        "train",
+        "val",
+        "test",
+    }
+    validate_splits(group_ids=group_ids, labels=labels, splits=splits)
+
+
+def test_validate_splits_rejects_small_class_outside_train() -> None:
+    """validate_splits fails if a < 3-group class is placed into val or test."""
+    with pytest.raises(AssertionError, match="train only"):
+        validate_splits(
+            group_ids=["g0", "g1"],
+            labels=["Tiny", "Tiny"],
+            splits=["train", "val"],
+        )
