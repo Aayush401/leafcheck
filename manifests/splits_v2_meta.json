@@ -1,0 +1,1305 @@
+{
+  "dataset": "mohanty/PlantVillage",
+  "dataset_commit_sha": "9e97599868962bd0079b8db4b7f1efa9185fa1e7",
+  "parameters": {
+    "proxy_gap": 20,
+    "proxy_max": 250,
+    "class_max_block_override": {
+      "Grape___healthy": 100,
+      "Tomato___Tomato_mosaic_virus": 100
+    },
+    "fracs": [
+      0.7,
+      0.15,
+      0.15
+    ],
+    "class_aliases": {
+      "Apple_Frogeye Spot": "Apple___Black_rot"
+    },
+    "leakage_seeds": 20,
+    "max_headline_leakage_pct": 0.5,
+    "low_confidence_min_groups": 10
+  },
+  "seed": 42,
+  "date": "2026-12-03T09:43:12.720345+00:00",
+  "total_photos": 54305,
+  "num_classes": 38,
+  "leakage": {
+    "rate_default": 0.019627,
+    "rate_override": 0.029928,
+    "num_proxy_default": 12398,
+    "num_proxy_override": 796,
+    "est_leaked_headline": 243.34,
+    "est_leaked_headline_pct": 0.4481,
+    "est_leaked_override": 23.82,
+    "est_leaked_override_pct": 0.0439,
+    "est_leaked_all_in": 267.16,
+    "est_leaked_all_in_pct": 0.492,
+    "override_classes_note": "Override classes are reported separately because their leakage estimate under the smaller block cap is higher."
+  },
+  "group_type_counts": {
+    "leafmap": 41111,
+    "proxy": 13194
+  },
+  "unnumbered_proxy_photos": 1122,
+  "zero_leafmap_classes": [
+    "Corn_(maize)___Cercospora_leaf_spot Gray_leaf_spot",
+    "Corn_(maize)___Common_rust_",
+    "Corn_(maize)___Northern_Leaf_Blight",
+    "Corn_(maize)___healthy",
+    "Grape___healthy",
+    "Squash___Powdery_mildew",
+    "Tomato___Target_Spot",
+    "Tomato___Tomato_mosaic_virus"
+  ],
+  "low_confidence_classes": [
+    "Corn_(maize)___Common_rust_",
+    "Grape___healthy",
+    "Tomato___Target_Spot",
+    "Tomato___Tomato_mosaic_virus"
+  ],
+  "not_evaluable_classes": [],
+  "num_groups": {
+    "total": 9475,
+    "leafmap": 7595,
+    "proxy": 1880
+  },
+  "authors_shared_matched_leaves": 2,
+  "splits": {
+    "train": {
+      "images": 37882,
+      "groups": 6511
+    },
+    "val": {
+      "images": 8190,
+      "groups": 1483
+    },
+    "test": {
+      "images": 8233,
+      "groups": 1481
+    }
+  },
+  "per_class": {
+    "Apple___Apple_scab": {
+      "total": 630,
+      "groups": 108,
+      "class_confidence": "normal",
+      "not_evaluable": false,
+      "status": "OK",
+      "unnumbered_photos": 0,
+      "unnumbered_pct": 0.0,
+      "singleton_proxy_groups": 0,
+      "verified": {
+        "train": 441,
+        "val": 94,
+        "test": 95,
+        "total": 630
+      },
+      "proxy": {
+        "train": 0,
+        "val": 0,
+        "test": 0,
+        "total": 0
+      },
+      "splits": {
+        "train": 441,
+        "val": 94,
+        "test": 95
+      },
+      "shares": {
+        "train": 0.7,
+        "val": 0.1492,
+        "test": 0.1508
+      }
+    },
+    "Apple___Black_rot": {
+      "total": 621,
+      "groups": 71,
+      "class_confidence": "normal",
+      "not_evaluable": false,
+      "status": "OK",
+      "unnumbered_photos": 0,
+      "unnumbered_pct": 0.0,
+      "singleton_proxy_groups": 0,
+      "verified": {
+        "train": 434,
+        "val": 92,
+        "test": 95,
+        "total": 621
+      },
+      "proxy": {
+        "train": 0,
+        "val": 0,
+        "test": 0,
+        "total": 0
+      },
+      "splits": {
+        "train": 434,
+        "val": 92,
+        "test": 95
+      },
+      "shares": {
+        "train": 0.6989,
+        "val": 0.1481,
+        "test": 0.153
+      }
+    },
+    "Apple___Cedar_apple_rust": {
+      "total": 275,
+      "groups": 69,
+      "class_confidence": "normal",
+      "not_evaluable": false,
+      "status": "OK",
+      "unnumbered_photos": 0,
+      "unnumbered_pct": 0.0,
+      "singleton_proxy_groups": 0,
+      "verified": {
+        "train": 195,
+        "val": 40,
+        "test": 40,
+        "total": 275
+      },
+      "proxy": {
+        "train": 0,
+        "val": 0,
+        "test": 0,
+        "total": 0
+      },
+      "splits": {
+        "train": 195,
+        "val": 40,
+        "test": 40
+      },
+      "shares": {
+        "train": 0.7091,
+        "val": 0.1455,
+        "test": 0.1455
+      }
+    },
+    "Apple___healthy": {
+      "total": 1645,
+      "groups": 257,
+      "class_confidence": "normal",
+      "not_evaluable": false,
+      "status": "OK",
+      "unnumbered_photos": 0,
+      "unnumbered_pct": 0.0,
+      "singleton_proxy_groups": 0,
+      "verified": {
+        "train": 1155,
+        "val": 246,
+        "test": 244,
+        "total": 1645
+      },
+      "proxy": {
+        "train": 0,
+        "val": 0,
+        "test": 0,
+        "total": 0
+      },
+      "splits": {
+        "train": 1155,
+        "val": 246,
+        "test": 244
+      },
+      "shares": {
+        "train": 0.7021,
+        "val": 0.1495,
+        "test": 0.1483
+      }
+    },
+    "Blueberry___healthy": {
+      "total": 1502,
+      "groups": 160,
+      "class_confidence": "normal",
+      "not_evaluable": false,
+      "status": "OK",
+      "unnumbered_photos": 0,
+      "unnumbered_pct": 0.0,
+      "singleton_proxy_groups": 0,
+      "verified": {
+        "train": 1057,
+        "val": 223,
+        "test": 222,
+        "total": 1502
+      },
+      "proxy": {
+        "train": 0,
+        "val": 0,
+        "test": 0,
+        "total": 0
+      },
+      "splits": {
+        "train": 1057,
+        "val": 223,
+        "test": 222
+      },
+      "shares": {
+        "train": 0.7037,
+        "val": 0.1485,
+        "test": 0.1478
+      }
+    },
+    "Cherry_(including_sour)___Powdery_mildew": {
+      "total": 1052,
+      "groups": 65,
+      "class_confidence": "normal",
+      "not_evaluable": false,
+      "status": "OK",
+      "unnumbered_photos": 0,
+      "unnumbered_pct": 0.0,
+      "singleton_proxy_groups": 0,
+      "verified": {
+        "train": 729,
+        "val": 163,
+        "test": 160,
+        "total": 1052
+      },
+      "proxy": {
+        "train": 0,
+        "val": 0,
+        "test": 0,
+        "total": 0
+      },
+      "splits": {
+        "train": 729,
+        "val": 163,
+        "test": 160
+      },
+      "shares": {
+        "train": 0.693,
+        "val": 0.1549,
+        "test": 0.1521
+      }
+    },
+    "Cherry_(including_sour)___healthy": {
+      "total": 854,
+      "groups": 107,
+      "class_confidence": "normal",
+      "not_evaluable": false,
+      "status": "OK",
+      "unnumbered_photos": 21,
+      "unnumbered_pct": 2.46,
+      "singleton_proxy_groups": 0,
+      "verified": {
+        "train": 597,
+        "val": 128,
+        "test": 129,
+        "total": 854
+      },
+      "proxy": {
+        "train": 0,
+        "val": 0,
+        "test": 0,
+        "total": 0
+      },
+      "splits": {
+        "train": 597,
+        "val": 128,
+        "test": 129
+      },
+      "shares": {
+        "train": 0.6991,
+        "val": 0.1499,
+        "test": 0.1511
+      }
+    },
+    "Corn_(maize)___Cercospora_leaf_spot Gray_leaf_spot": {
+      "total": 513,
+      "groups": 71,
+      "class_confidence": "normal",
+      "not_evaluable": false,
+      "status": "OK",
+      "unnumbered_photos": 56,
+      "unnumbered_pct": 10.92,
+      "singleton_proxy_groups": 65,
+      "verified": {
+        "train": 0,
+        "val": 0,
+        "test": 0,
+        "total": 0
+      },
+      "proxy": {
+        "train": 337,
+        "val": 104,
+        "test": 72,
+        "total": 513
+      },
+      "splits": {
+        "train": 337,
+        "val": 104,
+        "test": 72
+      },
+      "shares": {
+        "train": 0.6569,
+        "val": 0.2027,
+        "test": 0.1404
+      }
+    },
+    "Corn_(maize)___Common_rust_": {
+      "total": 1192,
+      "groups": 5,
+      "class_confidence": "low",
+      "not_evaluable": false,
+      "status": "OK",
+      "unnumbered_photos": 0,
+      "unnumbered_pct": 0.0,
+      "singleton_proxy_groups": 0,
+      "verified": {
+        "train": 0,
+        "val": 0,
+        "test": 0,
+        "total": 0
+      },
+      "proxy": {
+        "train": 692,
+        "val": 250,
+        "test": 250,
+        "total": 1192
+      },
+      "splits": {
+        "train": 692,
+        "val": 250,
+        "test": 250
+      },
+      "shares": {
+        "train": 0.5805,
+        "val": 0.2097,
+        "test": 0.2097
+      }
+    },
+    "Corn_(maize)___Northern_Leaf_Blight": {
+      "total": 985,
+      "groups": 120,
+      "class_confidence": "normal",
+      "not_evaluable": false,
+      "status": "OK",
+      "unnumbered_photos": 58,
+      "unnumbered_pct": 5.89,
+      "singleton_proxy_groups": 109,
+      "verified": {
+        "train": 0,
+        "val": 0,
+        "test": 0,
+        "total": 0
+      },
+      "proxy": {
+        "train": 620,
+        "val": 111,
+        "test": 254,
+        "total": 985
+      },
+      "splits": {
+        "train": 620,
+        "val": 111,
+        "test": 254
+      },
+      "shares": {
+        "train": 0.6294,
+        "val": 0.1127,
+        "test": 0.2579
+      }
+    },
+    "Corn_(maize)___healthy": {
+      "total": 1162,
+      "groups": 1041,
+      "class_confidence": "normal",
+      "not_evaluable": false,
+      "status": "OK",
+      "unnumbered_photos": 568,
+      "unnumbered_pct": 48.88,
+      "singleton_proxy_groups": 949,
+      "verified": {
+        "train": 0,
+        "val": 0,
+        "test": 0,
+        "total": 0
+      },
+      "proxy": {
+        "train": 814,
+        "val": 174,
+        "test": 174,
+        "total": 1162
+      },
+      "splits": {
+        "train": 814,
+        "val": 174,
+        "test": 174
+      },
+      "shares": {
+        "train": 0.7005,
+        "val": 0.1497,
+        "test": 0.1497
+      }
+    },
+    "Grape___Black_rot": {
+      "total": 1180,
+      "groups": 295,
+      "class_confidence": "normal",
+      "not_evaluable": false,
+      "status": "OK",
+      "unnumbered_photos": 0,
+      "unnumbered_pct": 0.0,
+      "singleton_proxy_groups": 0,
+      "verified": {
+        "train": 828,
+        "val": 176,
+        "test": 176,
+        "total": 1180
+      },
+      "proxy": {
+        "train": 0,
+        "val": 0,
+        "test": 0,
+        "total": 0
+      },
+      "splits": {
+        "train": 828,
+        "val": 176,
+        "test": 176
+      },
+      "shares": {
+        "train": 0.7017,
+        "val": 0.1492,
+        "test": 0.1492
+      }
+    },
+    "Grape___Esca_(Black_Measles)": {
+      "total": 1383,
+      "groups": 346,
+      "class_confidence": "normal",
+      "not_evaluable": false,
+      "status": "OK",
+      "unnumbered_photos": 0,
+      "unnumbered_pct": 0.0,
+      "singleton_proxy_groups": 0,
+      "verified": {
+        "train": 968,
+        "val": 208,
+        "test": 207,
+        "total": 1383
+      },
+      "proxy": {
+        "train": 0,
+        "val": 0,
+        "test": 0,
+        "total": 0
+      },
+      "splits": {
+        "train": 968,
+        "val": 208,
+        "test": 207
+      },
+      "shares": {
+        "train": 0.6999,
+        "val": 0.1504,
+        "test": 0.1497
+      }
+    },
+    "Grape___Leaf_blight_(Isariopsis_Leaf_Spot)": {
+      "total": 1076,
+      "groups": 269,
+      "class_confidence": "normal",
+      "not_evaluable": false,
+      "status": "OK",
+      "unnumbered_photos": 0,
+      "unnumbered_pct": 0.0,
+      "singleton_proxy_groups": 0,
+      "verified": {
+        "train": 752,
+        "val": 164,
+        "test": 160,
+        "total": 1076
+      },
+      "proxy": {
+        "train": 0,
+        "val": 0,
+        "test": 0,
+        "total": 0
+      },
+      "splits": {
+        "train": 752,
+        "val": 164,
+        "test": 160
+      },
+      "shares": {
+        "train": 0.6989,
+        "val": 0.1524,
+        "test": 0.1487
+      }
+    },
+    "Grape___healthy": {
+      "total": 423,
+      "groups": 5,
+      "class_confidence": "low",
+      "not_evaluable": false,
+      "status": "OK",
+      "unnumbered_photos": 0,
+      "unnumbered_pct": 0.0,
+      "singleton_proxy_groups": 0,
+      "verified": {
+        "train": 0,
+        "val": 0,
+        "test": 0,
+        "total": 0
+      },
+      "proxy": {
+        "train": 293,
+        "val": 100,
+        "test": 30,
+        "total": 423
+      },
+      "splits": {
+        "train": 293,
+        "val": 100,
+        "test": 30
+      },
+      "shares": {
+        "train": 0.6927,
+        "val": 0.2364,
+        "test": 0.0709
+      }
+    },
+    "Orange___Haunglongbing_(Citrus_greening)": {
+      "total": 5507,
+      "groups": 991,
+      "class_confidence": "normal",
+      "not_evaluable": false,
+      "status": "OK",
+      "unnumbered_photos": 0,
+      "unnumbered_pct": 0.0,
+      "singleton_proxy_groups": 0,
+      "verified": {
+        "train": 3860,
+        "val": 822,
+        "test": 825,
+        "total": 5507
+      },
+      "proxy": {
+        "train": 0,
+        "val": 0,
+        "test": 0,
+        "total": 0
+      },
+      "splits": {
+        "train": 3860,
+        "val": 822,
+        "test": 825
+      },
+      "shares": {
+        "train": 0.7009,
+        "val": 0.1493,
+        "test": 0.1498
+      }
+    },
+    "Peach___Bacterial_spot": {
+      "total": 2297,
+      "groups": 332,
+      "class_confidence": "normal",
+      "not_evaluable": false,
+      "status": "OK",
+      "unnumbered_photos": 0,
+      "unnumbered_pct": 0.0,
+      "singleton_proxy_groups": 0,
+      "verified": {
+        "train": 1610,
+        "val": 340,
+        "test": 347,
+        "total": 2297
+      },
+      "proxy": {
+        "train": 0,
+        "val": 0,
+        "test": 0,
+        "total": 0
+      },
+      "splits": {
+        "train": 1610,
+        "val": 340,
+        "test": 347
+      },
+      "shares": {
+        "train": 0.7009,
+        "val": 0.148,
+        "test": 0.1511
+      }
+    },
+    "Peach___healthy": {
+      "total": 360,
+      "groups": 57,
+      "class_confidence": "normal",
+      "not_evaluable": false,
+      "status": "OK",
+      "unnumbered_photos": 0,
+      "unnumbered_pct": 0.0,
+      "singleton_proxy_groups": 0,
+      "verified": {
+        "train": 252,
+        "val": 54,
+        "test": 54,
+        "total": 360
+      },
+      "proxy": {
+        "train": 0,
+        "val": 0,
+        "test": 0,
+        "total": 0
+      },
+      "splits": {
+        "train": 252,
+        "val": 54,
+        "test": 54
+      },
+      "shares": {
+        "train": 0.7,
+        "val": 0.15,
+        "test": 0.15
+      }
+    },
+    "Pepper,_bell___Bacterial_spot": {
+      "total": 997,
+      "groups": 175,
+      "class_confidence": "normal",
+      "not_evaluable": false,
+      "status": "OK",
+      "unnumbered_photos": 0,
+      "unnumbered_pct": 0.0,
+      "singleton_proxy_groups": 0,
+      "verified": {
+        "train": 698,
+        "val": 152,
+        "test": 147,
+        "total": 997
+      },
+      "proxy": {
+        "train": 0,
+        "val": 0,
+        "test": 0,
+        "total": 0
+      },
+      "splits": {
+        "train": 698,
+        "val": 152,
+        "test": 147
+      },
+      "shares": {
+        "train": 0.7001,
+        "val": 0.1525,
+        "test": 0.1474
+      }
+    },
+    "Pepper,_bell___healthy": {
+      "total": 1478,
+      "groups": 167,
+      "class_confidence": "normal",
+      "not_evaluable": false,
+      "status": "OK",
+      "unnumbered_photos": 2,
+      "unnumbered_pct": 0.14,
+      "singleton_proxy_groups": 2,
+      "verified": {
+        "train": 1033,
+        "val": 226,
+        "test": 217,
+        "total": 1476
+      },
+      "proxy": {
+        "train": 1,
+        "val": 0,
+        "test": 1,
+        "total": 2
+      },
+      "splits": {
+        "train": 1034,
+        "val": 226,
+        "test": 218
+      },
+      "shares": {
+        "train": 0.6996,
+        "val": 0.1529,
+        "test": 0.1475
+      }
+    },
+    "Potato___Early_blight": {
+      "total": 1000,
+      "groups": 250,
+      "class_confidence": "normal",
+      "not_evaluable": false,
+      "status": "OK",
+      "unnumbered_photos": 0,
+      "unnumbered_pct": 0.0,
+      "singleton_proxy_groups": 0,
+      "verified": {
+        "train": 700,
+        "val": 152,
+        "test": 148,
+        "total": 1000
+      },
+      "proxy": {
+        "train": 0,
+        "val": 0,
+        "test": 0,
+        "total": 0
+      },
+      "splits": {
+        "train": 700,
+        "val": 152,
+        "test": 148
+      },
+      "shares": {
+        "train": 0.7,
+        "val": 0.152,
+        "test": 0.148
+      }
+    },
+    "Potato___Late_blight": {
+      "total": 1000,
+      "groups": 250,
+      "class_confidence": "normal",
+      "not_evaluable": false,
+      "status": "OK",
+      "unnumbered_photos": 0,
+      "unnumbered_pct": 0.0,
+      "singleton_proxy_groups": 0,
+      "verified": {
+        "train": 700,
+        "val": 152,
+        "test": 148,
+        "total": 1000
+      },
+      "proxy": {
+        "train": 0,
+        "val": 0,
+        "test": 0,
+        "total": 0
+      },
+      "splits": {
+        "train": 700,
+        "val": 152,
+        "test": 148
+      },
+      "shares": {
+        "train": 0.7,
+        "val": 0.152,
+        "test": 0.148
+      }
+    },
+    "Potato___healthy": {
+      "total": 152,
+      "groups": 38,
+      "class_confidence": "normal",
+      "not_evaluable": false,
+      "status": "OK",
+      "unnumbered_photos": 0,
+      "unnumbered_pct": 0.0,
+      "singleton_proxy_groups": 0,
+      "verified": {
+        "train": 104,
+        "val": 24,
+        "test": 24,
+        "total": 152
+      },
+      "proxy": {
+        "train": 0,
+        "val": 0,
+        "test": 0,
+        "total": 0
+      },
+      "splits": {
+        "train": 104,
+        "val": 24,
+        "test": 24
+      },
+      "shares": {
+        "train": 0.6842,
+        "val": 0.1579,
+        "test": 0.1579
+      }
+    },
+    "Raspberry___healthy": {
+      "total": 371,
+      "groups": 37,
+      "class_confidence": "normal",
+      "not_evaluable": false,
+      "status": "OK",
+      "unnumbered_photos": 0,
+      "unnumbered_pct": 0.0,
+      "singleton_proxy_groups": 0,
+      "verified": {
+        "train": 268,
+        "val": 54,
+        "test": 49,
+        "total": 371
+      },
+      "proxy": {
+        "train": 0,
+        "val": 0,
+        "test": 0,
+        "total": 0
+      },
+      "splits": {
+        "train": 268,
+        "val": 54,
+        "test": 49
+      },
+      "shares": {
+        "train": 0.7224,
+        "val": 0.1456,
+        "test": 0.1321
+      }
+    },
+    "Soybean___healthy": {
+      "total": 5090,
+      "groups": 509,
+      "class_confidence": "normal",
+      "not_evaluable": false,
+      "status": "OK",
+      "unnumbered_photos": 0,
+      "unnumbered_pct": 0.0,
+      "singleton_proxy_groups": 0,
+      "verified": {
+        "train": 3563,
+        "val": 763,
+        "test": 764,
+        "total": 5090
+      },
+      "proxy": {
+        "train": 0,
+        "val": 0,
+        "test": 0,
+        "total": 0
+      },
+      "splits": {
+        "train": 3563,
+        "val": 763,
+        "test": 764
+      },
+      "shares": {
+        "train": 0.7,
+        "val": 0.1499,
+        "test": 0.1501
+      }
+    },
+    "Squash___Powdery_mildew": {
+      "total": 1835,
+      "groups": 31,
+      "class_confidence": "normal",
+      "not_evaluable": false,
+      "status": "OK",
+      "unnumbered_photos": 20,
+      "unnumbered_pct": 1.09,
+      "singleton_proxy_groups": 22,
+      "verified": {
+        "train": 0,
+        "val": 0,
+        "test": 0,
+        "total": 0
+      },
+      "proxy": {
+        "train": 1329,
+        "val": 253,
+        "test": 253,
+        "total": 1835
+      },
+      "splits": {
+        "train": 1329,
+        "val": 253,
+        "test": 253
+      },
+      "shares": {
+        "train": 0.7243,
+        "val": 0.1379,
+        "test": 0.1379
+      }
+    },
+    "Strawberry___Leaf_scorch": {
+      "total": 1109,
+      "groups": 79,
+      "class_confidence": "normal",
+      "not_evaluable": false,
+      "status": "OK",
+      "unnumbered_photos": 1,
+      "unnumbered_pct": 0.09,
+      "singleton_proxy_groups": 1,
+      "verified": {
+        "train": 510,
+        "val": 166,
+        "test": 100,
+        "total": 776
+      },
+      "proxy": {
+        "train": 271,
+        "val": 0,
+        "test": 62,
+        "total": 333
+      },
+      "splits": {
+        "train": 781,
+        "val": 166,
+        "test": 162
+      },
+      "shares": {
+        "train": 0.7042,
+        "val": 0.1497,
+        "test": 0.1461
+      }
+    },
+    "Strawberry___healthy": {
+      "total": 456,
+      "groups": 115,
+      "class_confidence": "normal",
+      "not_evaluable": false,
+      "status": "OK",
+      "unnumbered_photos": 0,
+      "unnumbered_pct": 0.0,
+      "singleton_proxy_groups": 0,
+      "verified": {
+        "train": 320,
+        "val": 68,
+        "test": 68,
+        "total": 456
+      },
+      "proxy": {
+        "train": 0,
+        "val": 0,
+        "test": 0,
+        "total": 0
+      },
+      "splits": {
+        "train": 320,
+        "val": 68,
+        "test": 68
+      },
+      "shares": {
+        "train": 0.7018,
+        "val": 0.1491,
+        "test": 0.1491
+      }
+    },
+    "Tomato___Bacterial_spot": {
+      "total": 2127,
+      "groups": 532,
+      "class_confidence": "normal",
+      "not_evaluable": false,
+      "status": "OK",
+      "unnumbered_photos": 0,
+      "unnumbered_pct": 0.0,
+      "singleton_proxy_groups": 0,
+      "verified": {
+        "train": 1487,
+        "val": 320,
+        "test": 320,
+        "total": 2127
+      },
+      "proxy": {
+        "train": 0,
+        "val": 0,
+        "test": 0,
+        "total": 0
+      },
+      "splits": {
+        "train": 1487,
+        "val": 320,
+        "test": 320
+      },
+      "shares": {
+        "train": 0.6991,
+        "val": 0.1504,
+        "test": 0.1504
+      }
+    },
+    "Tomato___Early_blight": {
+      "total": 1000,
+      "groups": 251,
+      "class_confidence": "normal",
+      "not_evaluable": false,
+      "status": "OK",
+      "unnumbered_photos": 0,
+      "unnumbered_pct": 0.0,
+      "singleton_proxy_groups": 1,
+      "verified": {
+        "train": 699,
+        "val": 152,
+        "test": 148,
+        "total": 999
+      },
+      "proxy": {
+        "train": 0,
+        "val": 0,
+        "test": 1,
+        "total": 1
+      },
+      "splits": {
+        "train": 699,
+        "val": 152,
+        "test": 149
+      },
+      "shares": {
+        "train": 0.699,
+        "val": 0.152,
+        "test": 0.149
+      }
+    },
+    "Tomato___Late_blight": {
+      "total": 1909,
+      "groups": 526,
+      "class_confidence": "normal",
+      "not_evaluable": false,
+      "status": "OK",
+      "unnumbered_photos": 145,
+      "unnumbered_pct": 7.6,
+      "singleton_proxy_groups": 247,
+      "verified": {
+        "train": 572,
+        "val": 168,
+        "test": 180,
+        "total": 920
+      },
+      "proxy": {
+        "train": 756,
+        "val": 108,
+        "test": 125,
+        "total": 989
+      },
+      "splits": {
+        "train": 1328,
+        "val": 276,
+        "test": 305
+      },
+      "shares": {
+        "train": 0.6957,
+        "val": 0.1446,
+        "test": 0.1598
+      }
+    },
+    "Tomato___Leaf_Mold": {
+      "total": 952,
+      "groups": 238,
+      "class_confidence": "normal",
+      "not_evaluable": false,
+      "status": "OK",
+      "unnumbered_photos": 0,
+      "unnumbered_pct": 0.0,
+      "singleton_proxy_groups": 0,
+      "verified": {
+        "train": 664,
+        "val": 144,
+        "test": 144,
+        "total": 952
+      },
+      "proxy": {
+        "train": 0,
+        "val": 0,
+        "test": 0,
+        "total": 0
+      },
+      "splits": {
+        "train": 664,
+        "val": 144,
+        "test": 144
+      },
+      "shares": {
+        "train": 0.6975,
+        "val": 0.1513,
+        "test": 0.1513
+      }
+    },
+    "Tomato___Septoria_leaf_spot": {
+      "total": 1771,
+      "groups": 255,
+      "class_confidence": "normal",
+      "not_evaluable": false,
+      "status": "OK",
+      "unnumbered_photos": 0,
+      "unnumbered_pct": 0.0,
+      "singleton_proxy_groups": 0,
+      "verified": {
+        "train": 568,
+        "val": 212,
+        "test": 220,
+        "total": 1000
+      },
+      "proxy": {
+        "train": 723,
+        "val": 24,
+        "test": 24,
+        "total": 771
+      },
+      "splits": {
+        "train": 1291,
+        "val": 236,
+        "test": 244
+      },
+      "shares": {
+        "train": 0.729,
+        "val": 0.1333,
+        "test": 0.1378
+      }
+    },
+    "Tomato___Spider_mites Two-spotted_spider_mite": {
+      "total": 1676,
+      "groups": 419,
+      "class_confidence": "normal",
+      "not_evaluable": false,
+      "status": "OK",
+      "unnumbered_photos": 0,
+      "unnumbered_pct": 0.0,
+      "singleton_proxy_groups": 0,
+      "verified": {
+        "train": 1172,
+        "val": 252,
+        "test": 252,
+        "total": 1676
+      },
+      "proxy": {
+        "train": 0,
+        "val": 0,
+        "test": 0,
+        "total": 0
+      },
+      "splits": {
+        "train": 1172,
+        "val": 252,
+        "test": 252
+      },
+      "shares": {
+        "train": 0.6993,
+        "val": 0.1504,
+        "test": 0.1504
+      }
+    },
+    "Tomato___Target_Spot": {
+      "total": 1404,
+      "groups": 8,
+      "class_confidence": "low",
+      "not_evaluable": false,
+      "status": "OK",
+      "unnumbered_photos": 0,
+      "unnumbered_pct": 0.0,
+      "singleton_proxy_groups": 0,
+      "verified": {
+        "train": 0,
+        "val": 0,
+        "test": 0,
+        "total": 0
+      },
+      "proxy": {
+        "train": 1088,
+        "val": 82,
+        "test": 234,
+        "total": 1404
+      },
+      "splits": {
+        "train": 1088,
+        "val": 82,
+        "test": 234
+      },
+      "shares": {
+        "train": 0.7749,
+        "val": 0.0584,
+        "test": 0.1667
+      }
+    },
+    "Tomato___Tomato_Yellow_Leaf_Curl_Virus": {
+      "total": 5357,
+      "groups": 697,
+      "class_confidence": "normal",
+      "not_evaluable": false,
+      "status": "OK",
+      "unnumbered_photos": 0,
+      "unnumbered_pct": 0.0,
+      "singleton_proxy_groups": 0,
+      "verified": {
+        "train": 1867,
+        "val": 388,
+        "test": 483,
+        "total": 2738
+      },
+      "proxy": {
+        "train": 1869,
+        "val": 500,
+        "test": 250,
+        "total": 2619
+      },
+      "splits": {
+        "train": 3736,
+        "val": 888,
+        "test": 733
+      },
+      "shares": {
+        "train": 0.6974,
+        "val": 0.1658,
+        "test": 0.1368
+      }
+    },
+    "Tomato___Tomato_mosaic_virus": {
+      "total": 373,
+      "groups": 4,
+      "class_confidence": "low",
+      "not_evaluable": false,
+      "status": "OK",
+      "unnumbered_photos": 0,
+      "unnumbered_pct": 0.0,
+      "singleton_proxy_groups": 0,
+      "verified": {
+        "train": 0,
+        "val": 0,
+        "test": 0,
+        "total": 0
+      },
+      "proxy": {
+        "train": 173,
+        "val": 100,
+        "test": 100,
+        "total": 373
+      },
+      "splits": {
+        "train": 173,
+        "val": 100,
+        "test": 100
+      },
+      "shares": {
+        "train": 0.4638,
+        "val": 0.2681,
+        "test": 0.2681
+      }
+    },
+    "Tomato___healthy": {
+      "total": 1591,
+      "groups": 525,
+      "class_confidence": "normal",
+      "not_evaluable": false,
+      "status": "OK",
+      "unnumbered_photos": 272,
+      "unnumbered_pct": 17.1,
+      "singleton_proxy_groups": 272,
+      "verified": {
+        "train": 619,
+        "val": 192,
+        "test": 188,
+        "total": 999
+      },
+      "proxy": {
+        "train": 494,
+        "val": 49,
+        "test": 49,
+        "total": 592
+      },
+      "splits": {
+        "train": 1113,
+        "val": 241,
+        "test": 237
+      },
+      "shares": {
+        "train": 0.6996,
+        "val": 0.1515,
+        "test": 0.149
+      }
+    }
+  },
+  "library_versions": {
+    "python": "3.13.18",
+    "numpy": "2.1.3",
+    "huggingface_hub": "1.33.0"
+  }
+}
