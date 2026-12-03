@@ -14,21 +14,23 @@ _TRAILING_NUMBER_RE = re.compile(r"^(.+?)\s+(\d+)$")
 def parse_path(path: str) -> tuple[str, str, str, int | None]:
     """Parse a PlantVillage split line into (class_name, short_name, prefix, number).
 
-    Expected format: ``raw/color/<Class>/<uuid>___<Name> <number>.JPG``
+    Expected format: ``raw/color/<Class>/<uuid>___<Name> <number>.JPG`` or
+    ``raw/color/<Class>/<Name> <number>.JPG``.
     """
     normalized = path.strip().replace("\\", "/")
     parts = [p for p in normalized.split("/") if p]
-    if len(parts) < 4:
+    if len(parts) != 4 or parts[0] != "raw" or parts[1] != "color":
         raise ValueError(
-            f"Expected path with at least 4 parts (e.g. raw/color/<Class>/<file>), got {path!r}."
+            f"Expected path of the form 'raw/color/<Class>/<file>', got {path!r}."
         )
 
     class_name = parts[2]
-    stem = PurePosixPath(parts[-1]).stem
-    if "___" not in stem:
-        raise ValueError(f"Expected '___' in filename stem, got {stem!r} (from {path!r}).")
+    stem = PurePosixPath(parts[3]).stem
+    if "___" in stem:
+        _, short_name = stem.split("___", 1)
+    else:
+        short_name = stem
 
-    _, short_name = stem.split("___", 1)
     match = _TRAILING_NUMBER_RE.match(short_name.strip())
     if match:
         prefix = match.group(1).strip().lower()

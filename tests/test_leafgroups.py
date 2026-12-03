@@ -13,7 +13,7 @@ from leafcheck.leafgroups import (
 
 
 def test_parse_path_examples() -> None:
-    """parse_path handles standard names, spaces in names, parentheses, and no number."""
+    """parse_path handles uuid prefixes, missing uuid prefixes, spaces, and parentheses."""
     cls1, short1, prefix1, num1 = parse_path(
         "raw/color/Raspberry___healthy/a37f34f7-1234___Mary_HL 9155.JPG"
     )
@@ -29,14 +29,33 @@ def test_parse_path_examples() -> None:
     assert num2 == 42
 
     cls3, short3, prefix3, num3 = parse_path(
-        "raw/color/Apple___Black_rot/c999___JR_FrgE.S_NoNum.JPG"
+        "raw/color/Corn_(maize)___Common_rust_/RS_Rust 2234.JPG"
     )
     assert (cls3, short3, prefix3, num3) == (
+        "Corn_(maize)___Common_rust_",
+        "RS_Rust 2234",
+        "rs_rust",
+        2234,
+    )
+
+    cls4, short4, prefix4, num4 = parse_path(
+        "raw/color/Apple___Black_rot/c999___JR_FrgE.S_NoNum.JPG"
+    )
+    assert (cls4, short4, prefix4, num4) == (
         "Apple___Black_rot",
         "JR_FrgE.S_NoNum",
         "jr_frge.s_nonum",
         None,
     )
+
+
+def test_parse_path_rejects_invalid_shape() -> None:
+    """Paths not matching raw/color/<Class>/<file> must raise ValueError."""
+    with pytest.raises(ValueError, match="raw/color/<Class>/<file>"):
+        parse_path("other/color/Apple___Black_rot/file 1.JPG")
+
+    with pytest.raises(ValueError, match="raw/color/<Class>/<file>"):
+        parse_path("raw/color/Apple___Black_rot")
 
 
 def test_assign_leaf_groups_lowercase_and_apple_alias() -> None:

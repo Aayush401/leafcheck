@@ -6,9 +6,9 @@ import argparse
 import csv
 import json
 import sys
-from collections import defaultdict
+from collections import Counter, defaultdict
 from datetime import UTC, datetime
-from pathlib import Path
+from pathlib import Path, PurePosixPath
 from typing import Any
 
 EXPECTED_TOTAL_PHOTOS = 54_305
@@ -77,6 +77,7 @@ def _read_split_lines(
                 continue
             class_name, short_name, prefix, number = parse_path_fn(line)
             crop, disease = _split_crop_disease(class_name)
+            has_uuid_prefix = "___" in PurePosixPath(line.replace("\\", "/")).stem
             rows.append(
                 {
                     "path": line,
@@ -87,6 +88,7 @@ def _read_split_lines(
                     "short_name": short_name,
                     "prefix": prefix,
                     "number": number,
+                    "has_uuid_prefix": has_uuid_prefix,
                     "official_split": official_split,
                     "group_id": None,
                     "group_type": None,
@@ -375,6 +377,11 @@ def main(argv: list[str] | None = None) -> None:
         f"Authors' train/test shared matched leaves: {stats['authors_shared_matched_leaves']}"
     )
     print(f"Estimated proxy leakage (20 seeds): {leakage_pct:.3f}%")
+    no_uuid_by_class = Counter(r["label"] for r in rows if not r["has_uuid_prefix"])
+    print(
+        f"Photos without '<uuid>___' prefix: {sum(no_uuid_by_class.values())} total | "
+        f"top 10 classes: {no_uuid_by_class.most_common(10)}"
+    )
     print()
     print(_format_class_split_table(stats["per_class_splits"], stats["per_class_group_types"]))
     print()
