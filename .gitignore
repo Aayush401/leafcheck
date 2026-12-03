@@ -1,0 +1,27 @@
+# Virtual environments
+.venv/
+
+# Python caches
+__pycache__/
+.pytest_cache/
+.ruff_cache/
+
+# Environment variables
+.env
+.env.*
+
+# Data and model artifacts
+data/
+models/*.onnx
+*.pt
+*.pth
+*.ckpt
+*.zip
+runs/
+
+# Credentials
+kaggle.json
+
+# Notebooks and OS files
+.ipynb_checkpoints/
+.DS_Store

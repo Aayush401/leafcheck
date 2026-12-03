@@ -1,0 +1,9 @@
+# Used on Kaggle only. NEVER installed locally or in Docker.
+torch
+torchvision
+timm
+scikit-learn
+pandas
+matplotlib
+onnx
+onnxscript
