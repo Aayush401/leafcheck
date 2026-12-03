@@ -54,3 +54,25 @@ All hyperparameters below are initial first-guess choices and have **not** been 
   - The three worst-F1 classes with all-proxy leaf groups are corn (`Northern_Leaf_Blight`, `Cercospora_leaf_spot Gray_leaf_spot`) and `Tomato___Target_Spot`; cause unknown, to be examined in Stage 5.
 - **Weights file:** Kept locally in `models/` (`models/efficientnet_b0_run1_best.pt`), ignored by Git; retrainable in about 23 minutes.
 
+## Stage 4: model comparison
+
+*(Pre-registered design and selection rule, written before running the Stage 4 sweep.)*
+
+- **Candidates & licenses (checked 3 Dec 2026 on `timm` model cards):**
+  1. `efficientnet_b0.ra_in1k` — license `Apache-2.0`
+  2. `mobilenetv3_small_100.lamb_in1k` (~`2.55 M` params) — license `Apache-2.0`
+  3. `mobilenetv3_large_100.ra_in1k` (~`5.5 M` params) — license `Apache-2.0`
+  - **Open point:** All three are pretrained on ImageNet-1k, whose own terms of use remain unchecked (matters only for commercial use).
+- **Target deployment environment & latency caveat:**
+  - Render's free web service provides `0.1 CPU / 512 MB RAM` (Render docs, checked 3 Dec 2026).
+  - Single-thread Kaggle CPU latency ranks the candidates relative to one another, but does **not** predict actual Render latency. Real constrained-CPU latency and memory will be measured in Stage 10 using `docker --cpus=0.1 --memory=512m` and on Render itself.
+- **Pre-registered selection rule:**
+  - `candidates` = models whose mean validation `macro-F1` is within `0.005` of the best model's mean validation `macro-F1`.
+  - Candidates must also satisfy `rss_mb <= 200` (working memory ceiling assumption for a `512 MB` container, to be re-checked in Stage 10).
+  - Among passing candidates, select the model with the lowest median CPU latency (`latency_median_ms`); ties break in favour of smaller `onnx_mb`.
+  - If no model passes both criteria, no winner is selected.
+  - The deployed checkpoint is the `seed=42` run of the winning model.
+  - The test set is **not** used anywhere in Stage 4.
+- **Fairness caveat:** All candidates run the same untuned recipe (`lr=5e-4`, `8` epochs), which may favour some architectures over others.
+
+

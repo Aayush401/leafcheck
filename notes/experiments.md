@@ -64,6 +64,15 @@
 - **Result:** Epoch 1 val `0.9811` acc / `0.9712` macro-F1; best epoch 8 val `0.9962` acc / `0.9939` macro-F1 (`+0.2380` / `+0.3429` over Stage 2 Random Forest `0.7582` / `0.6510`). Worst 5 val F1s: `Corn_(maize)___Northern_Leaf_Blight` `0.939` (`111`), `Corn_(maize)___Cercospora_leaf_spot Gray_leaf_spot` `0.9401` (`104`), `Tomato___Target_Spot` `0.9753` (`82`), `Potato___healthy` `0.9787` (`24`), `Tomato___Late_blight` `0.9838` (`276`). Saved `models/efficientnet_b0_run1_best.pt` locally (not in Git) and Stage 3 reports in `reports/stage3/`.
 - **Next step:** Inspect `reports/stage3/val_top_confusions.csv`, keep `test` locked until Stage 5, and plan Stage 4/5/6 evaluation (including capture-condition tests and proxy vs. verified comparisons).
 
+## 2026-12-03 — Stage 4 sweep, ONNX benchmark, and pre-registered selection rule
+
+- **Date:** 2026-12-03
+- **Goal:** Build automated multi-model/multi-seed sweep, ONNX export + parity + CPU/RSS benchmark, and pre-registered model selection tooling (`validation` only; `test` locked).
+- **Setup:** Added `scripts/run_sweep.py` (resumable runner skipping runs with `train_summary.json`), `scripts/bench_onnx.py` (opset-18 ONNX export with `dynamo=False` fallback, 64-image val parity check, single-thread `CPUExecutionProvider` latency, and isolated subprocess peak RSS), `scripts/summarize_sweep.py` (mean/sample std with `ddof=1` for `n >= 3`, pre-registered selection rule within `0.005` macro-F1 and `rss_mb <= 200`, and Stage 3 reproducibility delta), plus tests (`tests/test_sweep.py`, `tests/test_summarize.py`) and Stage 4 pre-registration notes in `docs/MODEL_NOTES.md`.
+- **Result:** All Stage 4 tests and Ruff checks pass locally without `torch`, `timm`, or `onnx` installed; ready to run the 3-model × 3-seed sweep on Kaggle.
+- **Next step:** Run `scripts/run_sweep.py`, `scripts/bench_onnx.py`, and `scripts/summarize_sweep.py` on Kaggle and inspect `reports/stage4/sweep_summary.md` and `bench_results.csv`.
+
+
 
 
 
