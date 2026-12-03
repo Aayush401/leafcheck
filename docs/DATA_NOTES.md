@@ -62,3 +62,14 @@
 - **8 classes with zero verified leaf groups (7,887 photos):** Those classes rely 100% on proxy grouping and are listed explicitly in `manifests/splits_v2_meta.json`.
 - **Verified-only reporting:** Verified-only evaluation (`group_type == "leafmap"`) will be reported separately in Stage 5 alongside overall metrics.
 - **Lab conditions only:** PlantVillage consists of controlled laboratory photographs on plain backgrounds, which do not represent real-world field lighting, clutter, or backgrounds.
+
+## Final split v2 (measured 3 Dec 2026)
+
+- **Settings:** `gap=20`, `max_block=250`, with per-class override `max_block=100` for `Grape___healthy` and `Tomato___Tomato_mosaic_virus`, `seed=42`.
+- **Split sizes (54,305 total):** `37,882` train / `8,190` val / `8,233` test.
+- **Group types:** `41,111` `leafmap` photos and `13,194` `proxy` photos.
+- **Estimated leakage (20 seeds):** `0.4481%` headline (~243.3 photos) and `0.4920%` all-in (~267.2 photos). This is an **ESTIMATE** measured on matched photos and assumed to transfer to the proxy-grouped families.
+- **8 classes with no verified leaf group (`zero_leafmap_classes`):** `Corn_(maize)___Cercospora_leaf_spot Gray_leaf_spot`, `Corn_(maize)___Common_rust_`, `Corn_(maize)___Northern_Leaf_Blight`, `Corn_(maize)___healthy`, `Grape___healthy`, `Squash___Powdery_mildew`, `Tomato___Target_Spot`, `Tomato___Tomato_mosaic_virus`.
+- **4 low-confidence classes (`< 10` groups):** `Corn_(maize)___Common_rust_`, `Grape___healthy`, `Tomato___Target_Spot`, `Tomato___Tomato_mosaic_virus`.
+- **Unnumbered proxy photos:** `1,122` proxy photos have no trailing number and each becomes its own singleton group; `568` of those are in `Corn_(maize)___healthy` (**48.9%** of that class), so for those unnumbered photos the split is effectively by photo rather than by leaf.
+

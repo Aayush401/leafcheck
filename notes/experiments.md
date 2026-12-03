@@ -32,5 +32,14 @@
 - **Result:** Corrected headroom calculation (only ~12 photos below 0.5%, not ~25) and separated override classes in leakage reporting so `headline` stays governed by the 250-cap rate while `all_in` warns if > 0.5%.
 - **Next step:** Run `scripts/make_splits.py` on Kaggle to generate `manifests/splits_v2.csv` and `manifests/splits_v2_meta.json`, verify `class_confidence` and leakage outputs, and commit the manifests.
 
+## 2026-12-03 — Final split v2 verification and image-audit tooling
+
+- **Date:** 2026-12-03
+- **Goal:** Verify the generated `splits_v2` manifest and create image-audit, near-duplicate, and validation baseline scripts.
+- **Setup:** Verified `splits_v2.csv` (`37,882 / 8,190 / 8,233`; `41,111` leafmap, `13,194` proxy; `0.4481%` headline and `0.4920%` all-in estimated leakage; 0 `not_evaluable_classes`; 4 `low` confidence classes; 1,122 unnumbered proxy photos with 568 in `Corn_(maize)___healthy`). Implemented `src/leafcheck/imgaudit.py`, `scripts/prepare_images.py`, `scripts/audit_images.py`, `scripts/baselines.py`, and `tests/test_imgaudit.py`.
+- **Result:** All unit tests and Ruff checks pass locally; scripts are ready to run on Kaggle against `data.zip` at commit `9e97599868962bd0079b8db4b7f1efa9185fa1e7`.
+- **Next step:** Run `prepare_images.py`, `audit_images.py`, and `baselines.py` on Kaggle and inspect MD5 duplicates, near-duplicates, and validation baseline F1 scores.
+
+
 
 
