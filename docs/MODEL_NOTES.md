@@ -75,4 +75,17 @@ All hyperparameters below are initial first-guess choices and have **not** been 
   - The test set is **not** used anywhere in Stage 4.
 - **Fairness caveat:** All candidates run the same untuned recipe (`lr=5e-4`, `8` epochs), which may favour some architectures over others.
 
+## Stage 4 Phase A (4 Dec 2026), 1 seed
+
+- **Environment:** `Intel Xeon 2.00 GHz`, `onnxruntime 1.32.0`, `1` thread (single-thread CPU latency).
+- **1-seed validation & latency results:**
+  - `efficientnet_b0.ra_in1k`: acc `0.9962` / macro-F1 `0.9939`, median/p95 latency `14.494` / `16.011` ms, `152.56` s per epoch.
+  - `mobilenetv3_large_100.ra_in1k`: acc `0.9966` / macro-F1 `0.9942`, median/p95 latency `6.477` / `7.038` ms, `139.6` s per epoch.
+  - `mobilenetv3_small_100.lamb_in1k`: acc `0.9963` / macro-F1 `0.9944`, median/p95 latency `2.286` / `2.613` ms, `142.81` s per epoch.
+- **ONNX parity (64 validation images):** `argmax` agreement `1.0000` for all three models, with max absolute logit differences `8.58e-6`, `4.77e-6`, and `2.10e-5`.
+- **Reproducibility:** `efficientnet_b0.ra_in1k` seed-42 rerun equals Stage 3 Run 1 exactly (`delta 0.0000`).
+- **Invalid first memory & size numbers (fixed):** The first memory and ONNX size numbers were **INVALID** (`ru_maxrss` inherited from the parent process, showing `819.8 MB` baseline and `1939.8` / `2525.2 MB` for models; weights were written into external `.onnx.data` files instead of one file) and have been fixed (`VmHWM`/`VmRSS` from `/proc/self/status` in a fresh subprocess, and single-file self-contained fixed-batch-1 ONNX export). The selection rule found no model in Phase A only because of the invalid memory number.
+- **Takeaway:** With one seed, all three models are indistinguishable on validation accuracy/macro-F1.
+
+
 

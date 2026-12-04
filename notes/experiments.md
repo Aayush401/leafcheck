@@ -72,6 +72,15 @@
 - **Result:** All Stage 4 tests and Ruff checks pass locally without `torch`, `timm`, or `onnx` installed; ready to run the 3-model × 3-seed sweep on Kaggle.
 - **Next step:** Run `scripts/run_sweep.py`, `scripts/bench_onnx.py`, and `scripts/summarize_sweep.py` on Kaggle and inspect `reports/stage4/sweep_summary.md` and `bench_results.csv`.
 
+## 2026-12-04 — Stage 4 Phase A results (1 seed) and bench_onnx.py fixes
+
+- **Date:** 2026-12-04
+- **Goal:** Record Stage 4 Phase A (1-seed) results and fix external `.onnx.data` sizing and inherited `ru_maxrss` memory reporting in `scripts/bench_onnx.py`.
+- **Setup:** Phase A on Kaggle (`Intel Xeon 2.00 GHz`, `onnxruntime 1.32.0`, 1 thread): `efficientnet_b0.ra_in1k` (`0.9962` / `0.9939`, `14.494`/`16.011` ms, `152.56` s/ep), `mobilenetv3_large_100.ra_in1k` (`0.9966` / `0.9942`, `6.477`/`7.038` ms, `139.6` s/ep), `mobilenetv3_small_100.lamb_in1k` (`0.9963` / `0.9944`, `2.286`/`2.613` ms, `142.81` s/ep); parity `1.0000` (`max_abs_diff` `8.58e-6`, `4.77e-6`, `2.10e-5`); B0 seed-42 delta `0.0000`.
+- **Result:** Initial `ru_maxrss` (`819.8 MB` base; `1939.8`/`2525.2 MB` models) and split `.onnx.data` sizes were invalid (causing the selection rule to reject all models). Fixed `bench_onnx.py` to export fixed batch-1 single-file ONNX (`load_external_data=True` -> `save_as_external_data=False`, unlink `.onnx.data`) and read `VmHWM`/`VmRSS` from `/proc/self/status` in a fresh subprocess.
+- **Next step:** Re-run `bench_onnx.py` and `summarize_sweep.py` on Kaggle (and multi-seed sweep) to get valid `onnx_mb` and `VmHWM` memory measurements for model selection.
+
+
 
 
 
