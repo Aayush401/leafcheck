@@ -120,6 +120,15 @@
 - **Result:** Full val `0.9962` acc / `0.9943` macro-F1; subset clean `0.9980`. `"relies on colour"` triggered (`grayscale` `0.3389`, `-65.9` pp); `"background shortcut"` not triggered (`corners_only` `0.0840`); blur (`0.8984`), noise (`0.7358`), rotate90 (`0.9521`). Rule 1 chose degenerate `0.30` (`99.89%` val coverage, `70.40%` OOD accept). Post-hoc Rule 2 selected `app_threshold = 0.70` (`98.24%` val coverage, `0.9990` val accepted acc, `23.70%` overall OOD accept; read-only test at `0.70`: `97.84%` coverage / `0.9933` acc). Model unchanged.
 - **Next step:** Build serving/API/UI (Stage 7+) using `models/leafcheck_mnv3s_s42.onnx`, `models/labels.json`, and `app_threshold = 0.70`.
 
+## 2026-12-04 — Stage 7 production inference module
+
+- **Date:** 2026-12-04
+- **Goal:** Build the PyTorch-free ONNX production inference module (`src/leafcheck/inference.py`), `models/app_config.json`, `scripts/smoke_infer.py`, integration tests, and `docs/INFERENCE.md`.
+- **Setup:** Added `models/app_config.json` (`mnv3s-s42-v1`, SHA-256 `c1e889714ca7168b8feed27d392669469a187f69f94ed569b19759e070fd8d19`, `uncertain_threshold=0.7`), `Classifier` + `Prediction` + `pretty_label` + `InvalidImageError` in `src/leafcheck/inference.py` (`LEAFCHECK_THREADS` default 1, `>4000 px` downscaling, `preprocess_pil`), `scripts/smoke_infer.py`, and `tests/test_inference.py`.
+- **Result:** Real ONNX model tests and local smoke benchmark pass cleanly with no `torch` dependency.
+- **Next step:** Build the FastAPI + Gradio web application and Docker container (Stage 8+) on top of `leafcheck.inference.Classifier`.
+
+
 
 
 
