@@ -176,6 +176,14 @@
 - **Result:** Clean val acc `0.9739` / macro-F1 `0.9620`; colour-reliance flag NOT triggered (`grayscale` `0.9032`, `-7.2` pp vs clean `0.9750`; `corners_only` `0.0897`). Rule 1 selected `0.65` (`94.75%` val coverage, `0.9953` accepted acc; overall OOD acceptance `44.70%`: `noise 0.0%`, `solid_color 92.5%`, `gradient 93.5%`, `checkerboard 8.5%`, `patch_shuffle 29.0%`); Rule 2 found no qualifying threshold. `0.65` acts as a mild `"Not sure"` filter only.
 - **Next step:** Docker packaging and constrained runtime verification (Stage 10).
 
+## 2026-12-04 — Stage 10 Dockerfile & constrained Docker benchmark tooling
+
+- **Date:** 2026-12-04
+- **Goal:** Package the v2 production FastAPI + Gradio app into a minimal non-root Docker image and provide a benchmark script emulating Render's free plan (`0.1 CPU / 512 MB RAM`).
+- **Setup:** Added `Dockerfile` (`python:3.11-slim`, non-root `appuser`, runtime `requirements.txt` only, `leafcheck_v2_mnv3s_s42.onnx` + `app_config.json` + `labels.json`, `pip install --no-deps .`, `uvicorn --factory leafcheck.api:create_app --host 0.0.0.0 --port ${PORT:-8000}`, Python `urllib` `HEALTHCHECK`), `.dockerignore`, `scripts/docker_bench.py`, `tests/test_docker_bench.py`, and `docs/DOCKER.md` (updated `README.md`).
+- **Result:** Pure helper tests and `ruff check .` pass cleanly locally; user will execute `docker build` and `scripts/docker_bench.py` directly.
+- **Next step:** Run `docker build -t leafcheck:local .` and `python scripts/docker_bench.py` in Docker, then deploy and measure on Render.
+
 
 
 

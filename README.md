@@ -19,7 +19,14 @@ uvicorn --factory leafcheck.api:create_app --port 8000
 - **Health Check:** http://127.0.0.1:8000/health
 - **Predict Endpoint:** `POST http://127.0.0.1:8000/predict` (multipart field `file`)
 
-See [docs/API.md](docs/API.md) and [docs/UI.md](docs/UI.md) for environment flags and examples.
+Or run in Docker (v2 model only, non-root `python:3.11-slim`):
+
+```bash
+docker build -t leafcheck:local .
+docker run --rm -p 8000:8000 leafcheck:local
+```
+
+See [docs/API.md](docs/API.md), [docs/UI.md](docs/UI.md), and [docs/DOCKER.md](docs/DOCKER.md) for environment flags, benchmarks, and examples.
 
 ## Data
 
