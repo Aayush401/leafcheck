@@ -8,7 +8,7 @@ from fastapi.testclient import TestClient
 from PIL import Image
 
 from leafcheck.api import create_app
-from leafcheck.inference import Classifier, Prediction
+from leafcheck.inference import Classifier, Prediction, supported_crops_from_labels
 from leafcheck.ui import APP_TITLE, build_demo
 
 
@@ -84,6 +84,33 @@ def test_ui_predict_uncertain_when_threshold_above_confidence(
     assert isinstance(labels, dict)
     assert len(labels) == 3
     assert status.startswith("Not sure (confidence below 1.01)")
+    assert "Also check that your plant is in the supported list." in status
+
+
+def test_supported_crops_built_from_labels_has_14_entries() -> None:
+    """labels.json yields exactly 14 unique formatted crop names dynamically."""
+    import json
+    from pathlib import Path
+
+    labels_raw = json.loads(Path("models/labels.json").read_text(encoding="utf-8"))
+    crops = supported_crops_from_labels(labels_raw)
+    assert len(crops) == 14
+    assert crops == [
+        "Apple",
+        "Blueberry",
+        "Cherry",
+        "Corn (maize)",
+        "Grape",
+        "Orange",
+        "Peach",
+        "Pepper (bell)",
+        "Potato",
+        "Raspberry",
+        "Soybean",
+        "Squash",
+        "Strawberry",
+        "Tomato",
+    ]
 
 
 def test_ui_predict_blank_tiny_and_busy_messages(shared_classifier: Classifier) -> None:
@@ -117,6 +144,8 @@ def test_mounted_ui_and_api_routes_work_together(shared_classifier: Classifier) 
         r_root = client.get("/")
         assert r_root.status_code == 200
         assert APP_TITLE in r_root.text
+        assert "Supported crops (14):" in r_root.text
+        assert "Other plants are not supported and any answer for them is meaningless." in r_root.text
 
         r_health = client.get("/health")
         assert r_health.status_code == 200

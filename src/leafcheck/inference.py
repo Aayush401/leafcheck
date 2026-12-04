@@ -45,6 +45,25 @@ def pretty_label(crop: str, disease: str) -> tuple[str, str]:
     return clean_crop, clean_disease
 
 
+def format_crop_name(raw_crop: str) -> str:
+    """Format a raw PlantVillage crop token into a concise display crop name."""
+    cleaned = " ".join(raw_crop.replace("_", " ").split())
+    if cleaned == "Cherry (including sour)":
+        return "Cherry"
+    if ", " in cleaned:
+        base, qualifier = cleaned.split(", ", 1)
+        return f"{base} ({qualifier})"
+    return cleaned
+
+
+def supported_crops_from_labels(
+    labels: list[dict[str, str]] | dict[str, dict[str, str]],
+) -> list[str]:
+    """Extract sorted unique display crop names from labels metadata."""
+    entries = labels.values() if isinstance(labels, dict) else labels
+    return sorted({format_crop_name(str(item["crop"])) for item in entries})
+
+
 def _decode_to_rgb(image: Image.Image | bytes | bytearray | memoryview) -> Image.Image:
     """Validate and decode a PIL image or raw bytes into a downscaled RGB PIL image."""
     if isinstance(image, (bytes, bytearray, memoryview)):

@@ -2,6 +2,8 @@
 
 Plant-disease image classifier (38 PlantVillage classes, MobileNetV3-Small ONNX, no PyTorch at runtime).
 
+Supported crops (14): Apple, Blueberry, Cherry, Corn (maize), Grape, Orange, Peach, Pepper (bell), Potato, Raspberry, Soybean, Squash, Strawberry, Tomato. Other plants are not supported and any answer for them is meaningless.
+
 ## How to run
 
 ```powershell

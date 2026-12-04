@@ -16,7 +16,12 @@ from typing import Any
 import gradio as gr
 from PIL import Image
 
-from leafcheck.inference import Classifier, InvalidImageError, pretty_label
+from leafcheck.inference import (
+    Classifier,
+    InvalidImageError,
+    pretty_label,
+    supported_crops_from_labels,
+)
 from leafcheck.validation import MAX_IMAGE_PIXELS, ImageValidationError, validate_pil_image
 
 APP_TITLE = "LeafCheck: plant leaf disease classifier"
@@ -70,27 +75,37 @@ def _resolve_ui_settings(settings: Any) -> UiSettings:
 def _peek_model_metadata(
     classifier: Classifier | Callable[[], Classifier] | None,
     config_path: str,
-) -> tuple[str, int, float]:
-    """Read model_version, num_classes, and threshold without failing if lazy-loaded."""
+) -> tuple[str, int, float, list[str]]:
+    """Read model_version, num_classes, threshold, and crop list without eager ORT load."""
     if classifier is not None and not callable(classifier):
         labels_obj = getattr(classifier, "labels", ())
+        crops = supported_crops_from_labels(labels_obj) if labels_obj else []
         return (
             str(getattr(classifier, "model_version", "mnv3s-s42-v1")),
             len(labels_obj) or 38,
             float(getattr(classifier, "threshold", 0.70)),
+            crops,
         )
     cfg_file = Path(config_path)
     if cfg_file.is_file():
         try:
             cfg = json.loads(cfg_file.read_text(encoding="utf-8"))
+            labels_file = cfg_file.parent / str(cfg.get("labels_file", "labels.json"))
+            labels_raw = (
+                json.loads(labels_file.read_text(encoding="utf-8"))
+                if labels_file.is_file()
+                else {}
+            )
+            crops = supported_crops_from_labels(labels_raw) if labels_raw else []
             return (
                 str(cfg.get("model_version", "mnv3s-s42-v1")),
-                38,
+                len(labels_raw) or 38,
                 float(cfg.get("uncertain_threshold", 0.70)),
+                crops,
             )
-        except (OSError, ValueError, TypeError):
+        except (OSError, ValueError, TypeError, KeyError):
             pass
-    return "mnv3s-s42-v1", 38, 0.70
+    return "mnv3s-s42-v1", 38, 0.70, []
 
 
 def format_status_line(
@@ -106,7 +121,8 @@ def format_status_line(
     if uncertain:
         return (
             f"Not sure (confidence below {threshold:.2f}). "
-            "Try a clearer, close-up photo of one leaf on a plain background."
+            "Try a clearer, close-up photo of one leaf on a plain background. "
+            "Also check that your plant is in the supported list."
         )
     return f"Likely: {display} ({confidence * 100:.1f}%)"
 
@@ -136,7 +152,19 @@ def build_demo(
 
         get_classifier = _return_loaded
 
-    model_version, num_classes, threshold = _peek_model_metadata(classifier, cfg.config_path)
+    model_version, num_classes, threshold, supported_crops = _peek_model_metadata(
+        classifier, cfg.config_path
+    )
+    if not supported_crops:
+        labels_fallback = Path(cfg.config_path).parent / "labels.json"
+        if labels_fallback.is_file():
+            supported_crops = supported_crops_from_labels(
+                json.loads(labels_fallback.read_text(encoding="utf-8"))
+            )
+    supported_crops_text = (
+        f"Supported crops ({len(supported_crops)}): {', '.join(supported_crops)}. "
+        "Other plants are not supported and any answer for them is meaningless."
+    )
 
     def predict_ui(image: Image.Image | None) -> tuple[dict[str, float] | None, str]:
         if not semaphore.acquire(blocking=False):
@@ -176,6 +204,7 @@ def build_demo(
 
     with gr.Blocks(analytics_enabled=False, title=APP_TITLE) as demo:
         gr.Markdown(f"# {APP_TITLE}")
+        gr.Markdown(supported_crops_text)
         gr.Markdown(LIMITATIONS_TEXT)
 
         with gr.Row():

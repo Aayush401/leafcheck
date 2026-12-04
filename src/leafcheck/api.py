@@ -19,7 +19,11 @@ from fastapi.exceptions import RequestValidationError
 from fastapi.responses import JSONResponse
 from starlette.exceptions import HTTPException as StarletteHTTPException
 
-from leafcheck.inference import Classifier, InvalidImageError
+from leafcheck.inference import (
+    Classifier,
+    InvalidImageError,
+    supported_crops_from_labels,
+)
 from leafcheck.validation import (
     MAX_IMAGE_PIXELS,
     ImageValidationError,
@@ -201,6 +205,7 @@ def create_app(
             "model_version": clf.model_version,
             "threshold": clf.threshold,
             "classes": len(clf.labels),
+            "crops": supported_crops_from_labels(clf.labels),
         }
 
     @app.post("/predict")

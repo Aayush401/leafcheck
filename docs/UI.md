@@ -2,6 +2,8 @@
 
 The web interface is built with `gradio.Blocks` (`GRADIO_ANALYTICS_ENABLED=False` set before importing `gradio`) and mounted at `/` on the FastAPI app after API routes (`/health`, `/predict`, `/docs`).
 
+Supported crops (14): Apple, Blueberry, Cherry, Corn (maize), Grape, Orange, Peach, Pepper (bell), Potato, Raspberry, Soybean, Squash, Strawberry, Tomato. Other plants are not supported and any answer for them is meaningless.
+
 ## Features & Guardrails
 
 - **Shared input checks (`src/leafcheck/validation.py`):** Reuses the API's pixel-bomb cap (`50,000,000` pixels), minimum dimensions (`64x64`), and blank/uniform contrast check (`grayscale std >= 8.0`), returning friendly status messages without tracebacks.

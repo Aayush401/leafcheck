@@ -32,7 +32,23 @@ Returns service and model readiness:
   "status": "ok",
   "model_version": "mnv3s-s42-v1",
   "threshold": 0.7,
-  "classes": 38
+  "classes": 38,
+  "crops": [
+    "Apple",
+    "Blueberry",
+    "Cherry",
+    "Corn (maize)",
+    "Grape",
+    "Orange",
+    "Peach",
+    "Pepper (bell)",
+    "Potato",
+    "Raspberry",
+    "Soybean",
+    "Squash",
+    "Strawberry",
+    "Tomato"
+  ]
 }
 ```
 

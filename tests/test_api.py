@@ -42,7 +42,7 @@ def _encode_image(mode: str = "RGB", size: tuple[int, int] = (256, 256), fmt: st
 
 
 def test_health_endpoint(client: TestClient) -> None:
-    """GET /health returns ok status, model_version, threshold, and 38 classes."""
+    """GET /health returns ok status, model_version, threshold, 38 classes, and 14 crops."""
     resp = client.get("/health")
     assert resp.status_code == 200
     body = resp.json()
@@ -50,6 +50,10 @@ def test_health_endpoint(client: TestClient) -> None:
     assert body["model_version"] == "mnv3s-s42-v1"
     assert body["threshold"] == pytest.approx(0.7)
     assert body["classes"] == 38
+    assert isinstance(body["crops"], list)
+    assert len(body["crops"]) == 14
+    assert "Tomato" in body["crops"]
+    assert "Pepper (bell)" in body["crops"]
 
 
 @pytest.mark.parametrize(
