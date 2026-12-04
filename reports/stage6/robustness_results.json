@@ -1,0 +1,296 @@
+{
+  "model": "models/leafcheck_mnv3s_s42.onnx",
+  "val_clean_full": {
+    "n": 8190,
+    "accuracy": 0.996215,
+    "macro_f1": 0.994251,
+    "mean_confidence": 0.845064
+  },
+  "perturbations_val_subset": [
+    {
+      "condition": "clean",
+      "n": 2048,
+      "accuracy": 0.998047,
+      "macro_f1": 0.997656,
+      "mean_confidence": 0.845337,
+      "accuracy_delta": 0.0
+    },
+    {
+      "condition": "grayscale",
+      "n": 2048,
+      "accuracy": 0.338867,
+      "macro_f1": 0.213504,
+      "mean_confidence": 0.442422,
+      "accuracy_delta": -0.65918
+    },
+    {
+      "condition": "brightness_0.6",
+      "n": 2048,
+      "accuracy": 0.994141,
+      "macro_f1": 0.992533,
+      "mean_confidence": 0.838995,
+      "accuracy_delta": -0.003906
+    },
+    {
+      "condition": "brightness_1.4",
+      "n": 2048,
+      "accuracy": 0.995605,
+      "macro_f1": 0.994223,
+      "mean_confidence": 0.843862,
+      "accuracy_delta": -0.002441
+    },
+    {
+      "condition": "contrast_0.6",
+      "n": 2048,
+      "accuracy": 0.992188,
+      "macro_f1": 0.989542,
+      "mean_confidence": 0.836174,
+      "accuracy_delta": -0.005859
+    },
+    {
+      "condition": "contrast_1.4",
+      "n": 2048,
+      "accuracy": 0.993652,
+      "macro_f1": 0.991639,
+      "mean_confidence": 0.839249,
+      "accuracy_delta": -0.004395
+    },
+    {
+      "condition": "blur_r2",
+      "n": 2048,
+      "accuracy": 0.898438,
+      "macro_f1": 0.887831,
+      "mean_confidence": 0.704603,
+      "accuracy_delta": -0.099609
+    },
+    {
+      "condition": "jpeg_q30",
+      "n": 2048,
+      "accuracy": 0.994141,
+      "macro_f1": 0.992139,
+      "mean_confidence": 0.839051,
+      "accuracy_delta": -0.003906
+    },
+    {
+      "condition": "rotate90",
+      "n": 2048,
+      "accuracy": 0.952148,
+      "macro_f1": 0.934916,
+      "mean_confidence": 0.774548,
+      "accuracy_delta": -0.045898
+    },
+    {
+      "condition": "center_crop_0.6",
+      "n": 2048,
+      "accuracy": 0.978027,
+      "macro_f1": 0.970803,
+      "mean_confidence": 0.81372,
+      "accuracy_delta": -0.02002
+    },
+    {
+      "condition": "noise_sigma25",
+      "n": 2048,
+      "accuracy": 0.73584,
+      "macro_f1": 0.715751,
+      "mean_confidence": 0.556697,
+      "accuracy_delta": -0.262207
+    },
+    {
+      "condition": "corners_only",
+      "n": 2048,
+      "accuracy": 0.083984,
+      "macro_f1": 0.059719,
+      "mean_confidence": 0.238127,
+      "accuracy_delta": -0.914062
+    }
+  ],
+  "ood_sets": [
+    {
+      "name": "noise",
+      "n": 200,
+      "mean_confidence": 0.637056,
+      "accept_rates": {
+        "0.30": 1.0,
+        "0.40": 1.0,
+        "0.50": 0.99,
+        "0.60": 0.74,
+        "0.70": 0.12,
+        "0.80": 0.0,
+        "0.90": 0.0
+      }
+    },
+    {
+      "name": "solid_color",
+      "n": 200,
+      "mean_confidence": 0.596302,
+      "accept_rates": {
+        "0.30": 0.785,
+        "0.40": 0.715,
+        "0.50": 0.66,
+        "0.60": 0.58,
+        "0.70": 0.475,
+        "0.80": 0.35,
+        "0.90": 0.02
+      }
+    },
+    {
+      "name": "gradient",
+      "n": 200,
+      "mean_confidence": 0.488168,
+      "accept_rates": {
+        "0.30": 0.675,
+        "0.40": 0.58,
+        "0.50": 0.485,
+        "0.60": 0.38,
+        "0.70": 0.27,
+        "0.80": 0.175,
+        "0.90": 0.02
+      }
+    },
+    {
+      "name": "checkerboard",
+      "n": 200,
+      "mean_confidence": 0.267199,
+      "accept_rates": {
+        "0.30": 0.295,
+        "0.40": 0.19,
+        "0.50": 0.11,
+        "0.60": 0.055,
+        "0.70": 0.025,
+        "0.80": 0.015,
+        "0.90": 0.005
+      }
+    },
+    {
+      "name": "patch_shuffle",
+      "n": 200,
+      "mean_confidence": 0.518263,
+      "accept_rates": {
+        "0.30": 0.765,
+        "0.40": 0.62,
+        "0.50": 0.51,
+        "0.60": 0.395,
+        "0.70": 0.295,
+        "0.80": 0.18,
+        "0.90": 0.03
+      }
+    }
+  ],
+  "ood_at_chosen_threshold": {
+    "threshold": 0.3,
+    "overall": 0.704,
+    "by_set": {
+      "noise": 1.0,
+      "solid_color": 0.785,
+      "gradient": 0.675,
+      "checkerboard": 0.295,
+      "patch_shuffle": 0.765
+    }
+  },
+  "chosen_threshold": 0.3,
+  "threshold_selection": {
+    "min_acc_target": 0.995,
+    "grid": [
+      0.3,
+      0.35,
+      0.4,
+      0.45,
+      0.5,
+      0.55,
+      0.6,
+      0.65,
+      0.7,
+      0.75,
+      0.8,
+      0.85,
+      0.9
+    ],
+    "chosen_val_coverage": 0.998901,
+    "chosen_val_accepted_accuracy": 0.996944,
+    "table": [
+      {
+        "threshold": 0.3,
+        "coverage": 0.998901,
+        "accepted_accuracy": 0.996944
+      },
+      {
+        "threshold": 0.35,
+        "coverage": 0.998291,
+        "accepted_accuracy": 0.997187
+      },
+      {
+        "threshold": 0.4,
+        "coverage": 0.997802,
+        "accepted_accuracy": 0.997308
+      },
+      {
+        "threshold": 0.45,
+        "coverage": 0.996825,
+        "accepted_accuracy": 0.997795
+      },
+      {
+        "threshold": 0.5,
+        "coverage": 0.995604,
+        "accepted_accuracy": 0.997792
+      },
+      {
+        "threshold": 0.55,
+        "coverage": 0.993651,
+        "accepted_accuracy": 0.99828
+      },
+      {
+        "threshold": 0.6,
+        "coverage": 0.990598,
+        "accepted_accuracy": 0.998891
+      },
+      {
+        "threshold": 0.65,
+        "coverage": 0.986935,
+        "accepted_accuracy": 0.998887
+      },
+      {
+        "threshold": 0.7,
+        "coverage": 0.982418,
+        "accepted_accuracy": 0.999006
+      },
+      {
+        "threshold": 0.75,
+        "coverage": 0.961538,
+        "accepted_accuracy": 0.999492
+      },
+      {
+        "threshold": 0.8,
+        "coverage": 0.738095,
+        "accepted_accuracy": 0.999504
+      },
+      {
+        "threshold": 0.85,
+        "coverage": 0.568987,
+        "accepted_accuracy": 0.999785
+      },
+      {
+        "threshold": 0.9,
+        "coverage": 0.175458,
+        "accepted_accuracy": 0.999304
+      }
+    ]
+  },
+  "test_readonly_from_stage5": {
+    "n": 8233,
+    "at_0.5": {
+      "threshold": 0.5,
+      "coverage": 0.993198,
+      "accepted_accuracy": 0.99095
+    },
+    "at_0.7": {
+      "threshold": 0.7,
+      "coverage": 0.97838,
+      "accepted_accuracy": 0.993296
+    },
+    "at_chosen_threshold": {
+      "threshold": 0.3,
+      "coverage": 0.999393,
+      "accepted_accuracy": 0.988333
+    }
+  }
+}

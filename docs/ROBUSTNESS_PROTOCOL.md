@@ -49,3 +49,36 @@ Test whether the frozen `MobileNetV3-Small` model (`models/leafcheck_mnv3s_s42.o
 - Synthetic OOD images (noise, solid colours, gradients, checkerboards, patch shuffles) are weak stand-ins for real-world non-leaf photographs (such as hands, soil, sky, or indoor objects).
 - PlantVillage images are lab photos on plain backgrounds and do not test real field robustness.
 - The model is **not** modified in this stage regardless of robustness findings.
+
+## Results (4 Dec 2026), validation only
+
+- **Full clean validation (`n=8,190`):** accuracy `0.9962`, macro-F1 `0.9943`.
+- **Validation subset (every 4th val row):** clean accuracy `0.9980` (differs from full validation because it is a subset).
+- **Condition accuracies on the subset:**
+  - `corners_only`: `0.0840`
+  - `grayscale`: `0.3389`
+  - `noise_sigma25`: `0.7358`
+  - `blur_r2`: `0.8984`
+  - `rotate90`: `0.9521`
+  - `center_crop_0.6`: `0.9780`
+  - `contrast_0.6`: `0.9922`
+  - `contrast_1.4`: `0.9937`
+  - `brightness_0.6`: `0.9941`
+  - `jpeg_q30`: `0.9941`
+  - `brightness_1.4`: `0.9956`
+- **Shortcut flags:**
+  - **"relies on colour" TRIGGERED:** `grayscale` dropped `65.9` percentage points (`> 20` pp).
+  - **"background shortcut" NOT triggered:** `corners_only` accuracy was `8.40%` (vs. chance `2.63%` and majority baseline `10.04%`), though this test is weak because a grey-centre image is out of distribution.
+- **Rule 1 & synthetic OOD acceptance:**
+  - Rule 1 (smallest threshold with val accepted accuracy `>= 0.995`) chose `0.30` with val coverage `99.89%`, which is degenerate.
+  - OOD acceptance at `0.30`: overall `70.40%` (`noise` `100.0%`, `solid_color` `78.5%`, `gradient` `67.5%`, `checkerboard` `29.5%`, `patch_shuffle` `76.5%`).
+- **Read-only Stage 5 test predictions:**
+  - `thr 0.30`: coverage `99.94%`, acc `0.9883`
+  - `thr 0.50`: coverage `99.32%`, acc `0.9910`
+  - `thr 0.70`: coverage `97.84%`, acc `0.9933`
+- **Conclusions & weaknesses:**
+  - `max-softmax` confidence is a weak non-leaf detector.
+  - Rule 2 (smallest threshold with overall OOD acceptance `<= 30%` and full val coverage `>= 90%`) was added after seeing Rule 1 fail and before seeing OOD acceptance at other thresholds, so it is **post-hoc**.
+  - The model was **not** changed.
+  - Known weaknesses: heavy colour reliance; sensitivity to noise, blur, and rotation (training used flips and mild colour jitter only, with no rotation or blur); and no real-world photos were tested.
+

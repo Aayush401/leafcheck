@@ -112,6 +112,15 @@
 - **Result:** All Stage 6 unit tests and Ruff checks pass locally without `onnxruntime` runs on real images; scripts are ready to run on Kaggle using extracted `val` images and `reports/stage5/test_predictions.csv`.
 - **Next step:** Run `scripts/extract_images.py --splits val` and `scripts/robustness.py` on Kaggle, record `chosen_threshold` and perturbation/OOD findings, and archive `reports/stage6/` outputs.
 
+## 2026-12-04 — Stage 6 robustness results & post-hoc app threshold rule
+
+- **Date:** 2026-12-04
+- **Goal:** Record Stage 6 validation robustness/OOD findings and apply post-hoc Rule 2 (`OOD <= 30%` and `val coverage >= 90%`) to choose `app_threshold`.
+- **Setup:** Ran `robustness.py` on Kaggle (`val` `n=8,190` full, `val[::4]` subset, 5x200 OOD sets) and `scripts/choose_app_threshold.py` locally on `reports/stage6/`.
+- **Result:** Full val `0.9962` acc / `0.9943` macro-F1; subset clean `0.9980`. `"relies on colour"` triggered (`grayscale` `0.3389`, `-65.9` pp); `"background shortcut"` not triggered (`corners_only` `0.0840`); blur (`0.8984`), noise (`0.7358`), rotate90 (`0.9521`). Rule 1 chose degenerate `0.30` (`99.89%` val coverage, `70.40%` OOD accept). Post-hoc Rule 2 selected `app_threshold = 0.70` (`98.24%` val coverage, `0.9990` val accepted acc, `23.70%` overall OOD accept; read-only test at `0.70`: `97.84%` coverage / `0.9933` acc). Model unchanged.
+- **Next step:** Build serving/API/UI (Stage 7+) using `models/leafcheck_mnv3s_s42.onnx`, `models/labels.json`, and `app_threshold = 0.70`.
+
+
 
 
 
