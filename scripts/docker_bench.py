@@ -197,11 +197,36 @@ def _build_local_opener() -> urllib.request.OpenerDirector:
     return urllib.request.build_opener(urllib.request.ProxyHandler({}))
 
 
+def evaluate_bench_failures(
+    *,
+    oom_killed: bool,
+    health_ready: bool,
+    predict_statuses: Sequence[int],
+    ui_status: int = 200,
+) -> list[str]:
+    """Return failure reasons if OOMKilled, /health never ready, or /predict returned non-200."""
+    reasons: list[str] = []
+    if not health_ready:
+        reasons.append("Container /health never returned HTTP 200 within timeout.")
+    if oom_killed:
+        reasons.append("Container was OOMKilled (State.OOMKilled=true).")
+    bad_predict = [s for s in predict_statuses if s != 200]
+    if bad_predict:
+        reasons.append(f"/predict returned non-200 status code(s): {bad_predict}")
+    if health_ready and ui_status != 200:
+        reasons.append(f"GET / returned non-200 status code: {ui_status}")
+    return reasons
+
+
 def _http_get(opener: urllib.request.OpenerDirector, url: str, timeout: float = 10.0) -> tuple[int, float]:
     t0 = time.perf_counter()
-    with opener.open(url, timeout=timeout) as resp:
-        resp.read()
-        return int(resp.status), time.perf_counter() - t0
+    try:
+        with opener.open(url, timeout=timeout) as resp:
+            resp.read()
+            return int(resp.status), time.perf_counter() - t0
+    except urllib.error.HTTPError as exc:
+        exc.read()
+        return int(exc.code), time.perf_counter() - t0
 
 
 def _http_post_predict(
@@ -209,7 +234,7 @@ def _http_post_predict(
     url: str,
     jpg_bytes: bytes,
     timeout: float = 60.0,
-) -> tuple[float, float | None]:
+) -> tuple[int, float, float | None]:
     body, ctype = build_multipart_body("file", "synthetic_leaf.jpg", jpg_bytes)
     req = urllib.request.Request(
         url,
@@ -218,12 +243,18 @@ def _http_post_predict(
         method="POST",
     )
     t0 = time.perf_counter()
-    with opener.open(req, timeout=timeout) as resp:
-        raw_json = resp.read().decode("utf-8")
+    try:
+        with opener.open(req, timeout=timeout) as resp:
+            status = int(resp.status)
+            raw_json = resp.read().decode("utf-8")
+    except urllib.error.HTTPError as exc:
+        wall_sec = time.perf_counter() - t0
+        exc.read()
+        return int(exc.code), wall_sec, None
     wall_sec = time.perf_counter() - t0
     payload = json.loads(raw_json)
     srv_ms = payload.get("latency_ms")
-    return wall_sec, (float(srv_ms) if srv_ms is not None else None)
+    return status, wall_sec, (float(srv_ms) if srv_ms is not None else None)
 
 
 def main(argv: list[str] | None = None) -> int:
@@ -311,18 +342,22 @@ def main(argv: list[str] | None = None) -> int:
                 time.sleep(0.5)
 
         if startup_sec is None:
-            raise TimeoutError("Timed out after 300s waiting for GET /health == 200.")
+            print("Error: Timed out after 300s waiting for GET /health == 200.", file=sys.stderr)
+            return 1
 
         ui_status, ui_sec = _http_get(opener, f"{base_url}/", timeout=30.0)
 
         sampler_thread.start()
-        cold_wall_sec, cold_srv_ms = _http_post_predict(
+        predict_statuses: list[int] = []
+        cold_status, cold_wall_sec, cold_srv_ms = _http_post_predict(
             opener, f"{base_url}/predict", jpg_bytes
         )
+        predict_statuses.append(cold_status)
         warm_wall_secs: list[float] = []
         warm_srv_mss: list[float] = []
         for _ in range(args.requests):
-            w_sec, s_ms = _http_post_predict(opener, f"{base_url}/predict", jpg_bytes)
+            w_status, w_sec, s_ms = _http_post_predict(opener, f"{base_url}/predict", jpg_bytes)
+            predict_statuses.append(w_status)
             warm_wall_secs.append(w_sec)
             if s_ms is not None:
                 warm_srv_mss.append(s_ms)
@@ -415,8 +450,19 @@ def main(argv: list[str] | None = None) -> int:
         )
         print(f"Container exit: OOMKilled={oom_killed}, ExitCode={exit_code}")
         print(f"Wrote {out_path}")
+
+        failures = evaluate_bench_failures(
+            oom_killed=oom_killed,
+            health_ready=True,
+            predict_statuses=predict_statuses,
+            ui_status=ui_status,
+        )
+        if failures:
+            for msg in failures:
+                print(f"FAIL: {msg}", file=sys.stderr)
+            return 1
         return 0
-    except DockerNotAvailableError as exc:
+    except (DockerNotAvailableError, urllib.error.URLError, TimeoutError, RuntimeError, OSError) as exc:
         print(f"Error: {exc}", file=sys.stderr)
         return 1
     finally:

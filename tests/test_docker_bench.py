@@ -74,3 +74,65 @@ def test_docker_not_available_returns_clean_exit_code(
     captured = capsys.readouterr()
     assert code == 1
     assert "Docker daemon is not running" in captured.err
+
+
+def test_evaluate_bench_failures_rules() -> None:
+    """evaluate_bench_failures catches OOMKilled, unready /health, and non-200 /predict."""
+    mod = _load_docker_bench()
+    assert (
+        mod.evaluate_bench_failures(
+            oom_killed=False,
+            health_ready=True,
+            predict_statuses=[200, 200, 200],
+            ui_status=200,
+        )
+        == []
+    )
+
+    oom_reasons = mod.evaluate_bench_failures(
+        oom_killed=True, health_ready=True, predict_statuses=[200], ui_status=200
+    )
+    assert any("OOMKilled" in r for r in oom_reasons)
+
+    health_reasons = mod.evaluate_bench_failures(
+        oom_killed=False, health_ready=False, predict_statuses=[], ui_status=200
+    )
+    assert any("/health" in r for r in health_reasons)
+
+    pred_reasons = mod.evaluate_bench_failures(
+        oom_killed=False, health_ready=True, predict_statuses=[200, 503, 500], ui_status=200
+    )
+    assert any("non-200" in r and "503" in r for r in pred_reasons)
+
+
+def test_main_exits_nonzero_on_oom_or_non200_predict(
+    monkeypatch: pytest.MonkeyPatch, tmp_path: Path
+) -> None:
+    """main() returns exit code 1 when container is OOMKilled or /predict returns 503."""
+    import subprocess
+
+    mod = _load_docker_bench()
+    monkeypatch.chdir(tmp_path)
+
+    def _fake_docker(args: list[str], **_kwargs) -> subprocess.CompletedProcess[str]:
+        if args[0] == "info":
+            return subprocess.CompletedProcess(args, 0, stdout="26.0.0\n", stderr="")
+        if args[0] == "inspect" and "{{.State.OOMKilled}}" in args[-1]:
+            return subprocess.CompletedProcess(args, 0, stdout="true 137\n", stderr="")
+        if args[0] == "inspect":
+            return subprocess.CompletedProcess(args, 0, stdout="true 0\n", stderr="")
+        if args[0] == "stats":
+            return subprocess.CompletedProcess(args, 0, stdout="490MiB / 512MiB\n", stderr="")
+        if args[0] == "exec":
+            return subprocess.CompletedProcess(args, 0, stdout="536870912\n", stderr="")
+        if args[0] == "image":
+            return subprocess.CompletedProcess(args, 0, stdout="520MB\n", stderr="")
+        return subprocess.CompletedProcess(args, 0, stdout="", stderr="")
+
+    monkeypatch.setattr(mod, "_run_docker", _fake_docker)
+    monkeypatch.setattr(mod, "_http_get", lambda *_a, **_k: (200, 0.01))
+    monkeypatch.setattr(mod, "_http_post_predict", lambda *_a, **_k: (503, 0.05, None))
+
+    exit_code = mod.main(["--requests", "1"])
+    assert exit_code == 1
+    assert (tmp_path / "reports" / "docker" / "bench_0.1cpu.json").is_file()

@@ -184,6 +184,14 @@
 - **Result:** Pure helper tests and `ruff check .` pass cleanly locally; user will execute `docker build` and `scripts/docker_bench.py` directly.
 - **Next step:** Run `docker build -t leafcheck:local .` and `python scripts/docker_bench.py` in Docker, then deploy and measure on Render.
 
+## 2026-12-04 — Stage 11 GitHub Actions CI & Docker bench failure guards
+
+- **Date:** 2026-12-04
+- **Goal:** Add `.github/workflows/ci.yml` (`test` + `docker` jobs), harden `scripts/docker_bench.py` to fail cleanly on OOM/unready/non-200 cases, and document CI usage.
+- **Setup:** Configured `CI` workflow (`push`/`pull_request` on `main`, `contents: read`, concurrency cancellation, pinned `@v4`/`@v5`, zero secrets), added `evaluate_bench_failures` + strict exit-code handling to `scripts/docker_bench.py` with unit tests in `tests/test_docker_bench.py`, added `docs/CI.md`, and updated `README.md` with the workflow badge and `CI` section.
+- **Result:** Local `ruff check .`, `pytest`, and YAML validation pass cleanly without invoking Docker.
+- **Next step:** Push to `main` (when ready) to inspect CI `0.1 CPU / 512m` vs `1 CPU / 512m` Docker artifacts and deploy on Render.
+
 
 
 
