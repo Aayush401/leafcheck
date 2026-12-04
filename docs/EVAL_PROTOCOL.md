@@ -39,3 +39,33 @@
 ## Rerun Log
 
 *(None yet.)*
+
+## Result (4 Dec 2026), test set evaluated once
+
+- **Model:** `models/leafcheck_mnv3s_s42.onnx` (`n=8,233`, errors `100`).
+- **Overall metrics (vs. validation `0.9963` acc / `0.9944` macro-F1):**
+  - Accuracy: `0.9879` (95% group-bootstrap CI `0.9715`–`0.9972`)
+  - Macro-F1: `0.9840` (95% group-bootstrap CI `0.8886`–`0.9959`)
+  - Weighted-F1: `0.9885`
+- **Subsets:**
+  - `leafmap`-only (`n=6,354`): accuracy `0.9951`, macro-F1 `0.9957`
+  - `proxy`-only (`n=1,879`): accuracy `0.9633`, macro-F1 `0.8793`
+  - Excluding the `34` flagged near-duplicates: accuracy `0.9879`, macro-F1 `0.9841`
+  - Excluding low-confidence classes (`n=7,619`): accuracy `0.9869`, macro-F1 `0.9826`
+  - Low-confidence classes only (`n=614`): accuracy `1.0000` (each has only `1–2` test groups; do not over-read)
+- **Worst classes by F1:**
+  1. Corn Cercospora/Gray leaf spot: `0.6957` (`72` photos)
+  2. Corn Northern Leaf Blight: `0.8559` (`254` photos)
+  3. Pepper bell Bacterial spot: `0.9792` (`147` photos)
+  4. Tomato Septoria leaf spot: `0.9817` (`244` photos)
+  5. Tomato Bacterial spot: `0.9829` (`320` photos)
+- **Biggest confusion:** Northern Leaf Blight predicted as Cercospora/Gray leaf spot: `63` photos (`24.80%` of that class), accounting for `63` of the `100` total errors. Cause not yet known (similar diseases or a photo session absent from training; both classes use proxy leaf groups).
+- **Calibration:**
+  - ECE: `0.1430`
+  - Mean confidence: `0.8470` for correct vs. `0.6735` for incorrect predictions (confidence is compressed by label smoothing `0.1`).
+  - Thresholds: `0.5` → coverage `99.32%`, acc `0.9909`; `0.7` → `97.84%` / `0.9933`; `0.9` → `16.88%` / `0.9892`.
+- **Governance & limits:**
+  - The model was **not** changed because of these results.
+  - The `"uncertain"` threshold for the app will be chosen on **VALIDATION** data in Stage 6, **not** on test data.
+  - Results are on lab photos and say nothing about field photos.
+

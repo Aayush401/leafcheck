@@ -96,6 +96,15 @@
 - **Result:** All Stage 5 unit tests and Ruff checks pass locally without `torch` or running `test` evaluation yet; ready to run `extract_images.py --splits test`, `eval_test.py`, `plot_eval.py`, and `error_sheet.py` on Kaggle.
 - **Next step:** Run Stage 5 scripts on Kaggle once, inspect `test_metrics.json`, `test_top_confusions.csv`, and plots, and archive Stage 5 reports.
 
+## 2026-12-04 — Stage 5 test-set evaluation (evaluated once)
+
+- **Date:** 2026-12-04
+- **Goal:** Run the single frozen test evaluation on `models/leafcheck_mnv3s_s42.onnx` (`n=8,233`).
+- **Setup:** Executed `eval_test.py`, `plot_eval.py`, and `error_sheet.py` on Kaggle (`forced=false`; `test_eval_lock.json` created). Copied reports/plots (excluding `errors_sheet.png`) to `reports/stage5/`.
+- **Result:** `100` errors / `8,233` (`accuracy=0.9879`, 95% CI `0.9715–0.9972`; `macro_f1=0.9840`, 95% CI `0.8886–0.9959`; `weighted_f1=0.9885`; vs. val `0.9963` / `0.9944`). Subsets: `leafmap` (`6,354`) `0.9951` / `0.9957`, `proxy` (`1,879`) `0.9633` / `0.8793`, excl. 34 near-dups `0.9879` / `0.9841`, excl. low-conf (`7,619`) `0.9869` / `0.9826`, low-conf only (`614`) `1.0000` (1–2 test groups each). Biggest confusion: `Corn Northern Leaf Blight -> Cercospora/Gray leaf spot` (`63` photos, `24.80%` of class). Calibration: ECE `0.1430`, mean conf `0.8470` correct vs `0.6735` wrong (`0.5` -> `99.32%`/`0.9909`, `0.7` -> `97.84%`/`0.9933`, `0.9` -> `16.88%`/`0.9892`). Model unchanged.
+- **Next step:** Choose the app's `"uncertain"` confidence threshold on **validation** data in Stage 6 (not test data), and run Stage 6 capture-condition / robustness checks.
+
+
 
 
 

@@ -1,0 +1,8 @@
+{
+  "date": "2026-12-04T05:41:34.644156+00:00",
+  "model": "models/leafcheck_mnv3s_s42.onnx",
+  "model_sha256": "c1e889714ca7168b8feed27d392669469a187f69f94ed569b19759e070fd8d19",
+  "manifest_sha256": "53a475e1ea66929de064f33849db7d3ba422c46803d85320841fa98c3a6d2241",
+  "n_rows": 8233,
+  "forced": false
+}
