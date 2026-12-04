@@ -2,34 +2,48 @@
 
 from __future__ import annotations
 
-import asyncio
-import io
-import logging
 import os
+
+os.environ.setdefault("GRADIO_ANALYTICS_ENABLED", "False")
+
+import asyncio
+import logging
 import time
 from collections.abc import AsyncIterator, Mapping
 from contextlib import asynccontextmanager
 from dataclasses import dataclass
 from typing import Annotated, Any
 
-import numpy as np
 from fastapi import FastAPI, File, Request, UploadFile
 from fastapi.exceptions import RequestValidationError
 from fastapi.responses import JSONResponse
-from PIL import Image, UnidentifiedImageError
 from starlette.exceptions import HTTPException as StarletteHTTPException
 
 from leafcheck.inference import Classifier, InvalidImageError
+from leafcheck.validation import (
+    MAX_IMAGE_PIXELS,
+    ImageValidationError,
+    check_upload_size,
+    decode_image_bytes,
+    validate_pil_image,
+)
 
 logger = logging.getLogger("leafcheck.api")
 
-MAX_IMAGE_PIXELS = 50_000_000
 STANDARD_NOTES = [
     (
         "Trained on lab photos (PlantVillage); not validated on field photos. "
         "Confidence is not a leaf detector."
     )
 ]
+
+
+def _parse_bool_env(name: str, default: bool = True) -> bool:
+    """Parse boolean environment flag such as 1/0, true/false, yes/no."""
+    raw = os.environ.get(name)
+    if raw is None:
+        return default
+    return raw.strip().lower() not in {"0", "false", "no", "off"}
 
 
 @dataclass(frozen=True)
@@ -41,6 +55,7 @@ class ApiSettings:
     max_concurrency: int = 2
     min_side: int = 64
     min_std: float = 8.0
+    enable_ui: bool = True
 
     @property
     def max_upload_bytes(self) -> int:
@@ -56,6 +71,7 @@ class ApiSettings:
             max_concurrency=int(os.environ.get("LEAFCHECK_MAX_CONCURRENCY", "2")),
             min_side=int(os.environ.get("LEAFCHECK_MIN_SIDE", "64")),
             min_std=float(os.environ.get("LEAFCHECK_MIN_STD", "8.0")),
+            enable_ui=_parse_bool_env("LEAFCHECK_ENABLE_UI", default=True),
         )
 
 
@@ -89,6 +105,7 @@ def _resolve_settings(settings: ApiSettings | Mapping[str, Any] | None) -> ApiSe
         max_concurrency=int(settings.get("max_concurrency", base.max_concurrency)),
         min_side=int(settings.get("min_side", base.min_side)),
         min_std=float(settings.get("min_std", base.min_std)),
+        enable_ui=bool(settings.get("enable_ui", base.enable_ui)),
     )
 
 
@@ -118,12 +135,7 @@ async def _read_bounded_upload(file: UploadFile, max_bytes: int, max_mb: float) 
         if not chunk:
             break
         total += len(chunk)
-        if total > max_bytes:
-            raise _ApiError(
-                413,
-                "payload_too_large",
-                f"Uploaded file exceeds the {max_mb:g} MB limit.",
-            )
+        check_upload_size(total, max_bytes=max_bytes, max_mb=max_mb)
         chunks.append(chunk)
     return b"".join(chunks)
 
@@ -137,7 +149,6 @@ def create_app(
 
     @asynccontextmanager
     async def lifespan(app: FastAPI) -> AsyncIterator[None]:
-        Image.MAX_IMAGE_PIXELS = MAX_IMAGE_PIXELS
         app.state.settings = cfg
         app.state.semaphore = asyncio.Semaphore(max(0, cfg.max_concurrency))
         app.state.classifier = (
@@ -153,6 +164,15 @@ def create_app(
             status_code=exc.status_code,
             content={"error": exc.error, "detail": exc.detail},
             headers=exc.headers,
+        )
+
+    @app.exception_handler(ImageValidationError)
+    async def _handle_validation_img_error(
+        _request: Request, exc: ImageValidationError
+    ) -> JSONResponse:
+        return JSONResponse(
+            status_code=exc.status_code,
+            content={"error": exc.error_code, "detail": exc.detail},
         )
 
     @app.exception_handler(RequestValidationError)
@@ -230,45 +250,19 @@ def create_app(
                 file, max_bytes=max_bytes, max_mb=active_cfg.max_upload_mb
             )
             size_class = _size_bucket(len(raw_bytes))
-            if not raw_bytes:
-                raise _ApiError(400, "invalid_image", "Uploaded file is empty.")
 
             try:
-                with Image.open(io.BytesIO(raw_bytes)) as decoded:
-                    decoded.load()
-                    rgb_img = decoded.convert("RGB")
-            except Image.DecompressionBombError as exc:
-                raise _ApiError(
-                    413,
-                    "image_too_large",
-                    "Image pixel count exceeds the 50,000,000 pixel limit.",
-                ) from exc
-            except (
-                OSError,
-                SyntaxError,
-                UnidentifiedImageError,
-                ValueError,
-                InvalidImageError,
-            ) as exc:
-                raise _ApiError(
-                    400, "invalid_image", "File is not a decodable image."
-                ) from exc
-
-            w, h = rgb_img.size
-            if w < active_cfg.min_side or h < active_cfg.min_side:
-                raise _ApiError(
-                    422,
-                    "image_too_small",
-                    f"Image dimensions {w}x{h} are smaller than {active_cfg.min_side}px.",
+                decoded_rgb = decode_image_bytes(raw_bytes, max_pixels=MAX_IMAGE_PIXELS)
+                rgb_img = validate_pil_image(
+                    decoded_rgb,
+                    min_side=active_cfg.min_side,
+                    min_std=active_cfg.min_std,
+                    max_pixels=MAX_IMAGE_PIXELS,
                 )
-
-            gray_std = float(np.asarray(rgb_img.convert("L"), dtype=np.float32).std())
-            if gray_std < active_cfg.min_std:
-                raise _ApiError(
-                    422,
-                    "blank_or_uniform_image",
-                    "Image looks blank or uniform.",
-                )
+            except ImageValidationError as exc:
+                raise _ApiError(exc.status_code, exc.error_code, exc.detail) from exc
+            except InvalidImageError as exc:
+                raise _ApiError(400, "invalid_image", "File is not a decodable image.") from exc
 
             pred = await asyncio.to_thread(clf.predict, rgb_img)
             latency_ms = round((time.perf_counter() - t_start) * 1000.0, 2)
@@ -295,6 +289,9 @@ def create_app(
         except _ApiError as exc:
             status_code = exc.status_code
             raise
+        except ImageValidationError as exc:
+            status_code = exc.status_code
+            raise
         finally:
             sem.release()
             latency_ms = (time.perf_counter() - t_start) * 1000.0
@@ -304,5 +301,16 @@ def create_app(
                 size_class,
                 latency_ms,
             )
+
+    if cfg.enable_ui:
+        import gradio as gr
+
+        from leafcheck.ui import build_demo
+
+        demo = build_demo(
+            classifier if classifier is not None else (lambda: app.state.classifier),
+            cfg,
+        )
+        app = gr.mount_gradio_app(app, demo, path="/")
 
     return app

@@ -1,0 +1,262 @@
+"""Gradio web UI for LeafCheck (no PyTorch; uses shared validation and ONNX Classifier)."""
+
+from __future__ import annotations
+
+import os
+
+os.environ.setdefault("GRADIO_ANALYTICS_ENABLED", "False")
+
+import json
+import threading
+from collections.abc import Callable, Mapping
+from dataclasses import dataclass
+from pathlib import Path
+from typing import Any
+
+import gradio as gr
+from PIL import Image
+
+from leafcheck.inference import Classifier, InvalidImageError, pretty_label
+from leafcheck.validation import MAX_IMAGE_PIXELS, ImageValidationError, validate_pil_image
+
+APP_TITLE = "LeafCheck: plant leaf disease classifier"
+LIMITATIONS_TEXT = (
+    "Trained on lab photos (PlantVillage, plain backgrounds); not validated on field photos. "
+    "Confidence is NOT a leaf detector: non-leaf images can still get a confident answer. "
+    "Not a substitute for an expert diagnosis. Photos are processed in memory and not stored."
+)
+REPO_URL = "https://github.com/Aayush401/leafcheck"
+
+
+@dataclass(frozen=True)
+class UiSettings:
+    """Validation and concurrency settings for the Gradio UI."""
+
+    config_path: str = "models/app_config.json"
+    max_concurrency: int = 2
+    min_side: int = 64
+    min_std: float = 8.0
+    max_pixels: int = MAX_IMAGE_PIXELS
+
+
+def _resolve_ui_settings(settings: Any) -> UiSettings:
+    """Resolve None, Mapping, or settings object (e.g. ApiSettings) into UiSettings."""
+    if settings is None:
+        return UiSettings(
+            config_path=os.environ.get("LEAFCHECK_CONFIG", "models/app_config.json"),
+            max_concurrency=int(os.environ.get("LEAFCHECK_MAX_CONCURRENCY", "2")),
+            min_side=int(os.environ.get("LEAFCHECK_MIN_SIDE", "64")),
+            min_std=float(os.environ.get("LEAFCHECK_MIN_STD", "8.0")),
+        )
+    if isinstance(settings, UiSettings):
+        return settings
+    if isinstance(settings, Mapping):
+        return UiSettings(
+            config_path=str(settings.get("config_path", "models/app_config.json")),
+            max_concurrency=int(settings.get("max_concurrency", 2)),
+            min_side=int(settings.get("min_side", 64)),
+            min_std=float(settings.get("min_std", 8.0)),
+            max_pixels=int(settings.get("max_pixels", MAX_IMAGE_PIXELS)),
+        )
+    return UiSettings(
+        config_path=str(getattr(settings, "config_path", "models/app_config.json")),
+        max_concurrency=int(getattr(settings, "max_concurrency", 2)),
+        min_side=int(getattr(settings, "min_side", 64)),
+        min_std=float(getattr(settings, "min_std", 8.0)),
+        max_pixels=int(getattr(settings, "max_pixels", MAX_IMAGE_PIXELS)),
+    )
+
+
+def _peek_model_metadata(
+    classifier: Classifier | Callable[[], Classifier] | None,
+    config_path: str,
+) -> tuple[str, int, float]:
+    """Read model_version, num_classes, and threshold without failing if lazy-loaded."""
+    if classifier is not None and not callable(classifier):
+        labels_obj = getattr(classifier, "labels", ())
+        return (
+            str(getattr(classifier, "model_version", "mnv3s-s42-v1")),
+            len(labels_obj) or 38,
+            float(getattr(classifier, "threshold", 0.70)),
+        )
+    cfg_file = Path(config_path)
+    if cfg_file.is_file():
+        try:
+            cfg = json.loads(cfg_file.read_text(encoding="utf-8"))
+            return (
+                str(cfg.get("model_version", "mnv3s-s42-v1")),
+                38,
+                float(cfg.get("uncertain_threshold", 0.70)),
+            )
+        except (OSError, ValueError, TypeError):
+            pass
+    return "mnv3s-s42-v1", 38, 0.70
+
+
+def format_status_line(
+    crop: str,
+    disease: str,
+    confidence: float,
+    uncertain: bool,
+    threshold: float,
+) -> str:
+    """Format the human-readable single-line status message for UI output."""
+    clean_crop, clean_disease = pretty_label(crop, disease)
+    display = f"{clean_crop}: {clean_disease}" if clean_disease else clean_crop
+    if uncertain:
+        return (
+            f"Not sure (confidence below {threshold:.2f}). "
+            "Try a clearer, close-up photo of one leaf on a plain background."
+        )
+    return f"Likely: {display} ({confidence * 100:.1f}%)"
+
+
+def build_demo(
+    classifier: Classifier | Callable[[], Classifier] | None = None,
+    settings: Any = None,
+) -> gr.Blocks:
+    """Build the Gradio Blocks UI for LeafCheck with concurrency limit and shared checks."""
+    cfg = _resolve_ui_settings(settings)
+    semaphore = threading.Semaphore(max(0, cfg.max_concurrency))
+
+    if callable(classifier):
+        get_classifier = classifier
+    elif classifier is not None:
+        given = classifier
+
+        def _return_given() -> Any:
+            return given
+
+        get_classifier = _return_given
+    else:
+        loaded = Classifier.from_config(cfg.config_path)
+
+        def _return_loaded() -> Classifier:
+            return loaded
+
+        get_classifier = _return_loaded
+
+    model_version, num_classes, threshold = _peek_model_metadata(classifier, cfg.config_path)
+
+    def predict_ui(image: Image.Image | None) -> tuple[dict[str, float] | None, str]:
+        if not semaphore.acquire(blocking=False):
+            return None, "Server is busy, please try again shortly."
+        try:
+            rgb_img = validate_pil_image(
+                image,
+                min_side=cfg.min_side,
+                min_std=cfg.min_std,
+                max_pixels=cfg.max_pixels,
+            )
+            clf = get_classifier()
+            pred = clf.predict(rgb_img)
+
+            label_scores: dict[str, float] = {}
+            for _lbl, raw_crop, raw_disease, prob in pred.top_k[:3]:
+                clean_crop, clean_disease = pretty_label(raw_crop, raw_disease)
+                display = f"{clean_crop}: {clean_disease}" if clean_disease else clean_crop
+                label_scores[display] = round(float(prob), 6)
+
+            status = format_status_line(
+                pred.top1_crop,
+                pred.top1_disease,
+                pred.confidence,
+                pred.uncertain,
+                pred.threshold,
+            )
+            return label_scores, status
+        except ImageValidationError as exc:
+            return None, f"{exc.detail} Please upload a clearer leaf photo."
+        except InvalidImageError:
+            return None, "Uploaded file could not be read as an image."
+        except Exception:  # noqa: BLE001 - UI boundary must return a friendly message, never a traceback
+            return None, "Prediction failed safely. Please try again with a valid leaf photo."
+        finally:
+            semaphore.release()
+
+    with gr.Blocks(analytics_enabled=False, title=APP_TITLE) as demo:
+        gr.Markdown(f"# {APP_TITLE}")
+        gr.Markdown(LIMITATIONS_TEXT)
+
+        with gr.Row():
+            with gr.Column():
+                image_in = gr.Image(
+                    type="pil",
+                    sources=["upload"],
+                    image_mode="RGB",
+                    label="Leaf photo",
+                )
+                with gr.Row():
+                    predict_btn = gr.Button("Predict", variant="primary")
+                    clear_btn = gr.Button("Clear")
+
+            with gr.Column():
+                status_out = gr.Textbox(
+                    label="Status",
+                    value="",
+                    interactive=False,
+                    lines=2,
+                )
+                label_out = gr.Label(
+                    num_top_classes=3,
+                    label="Top-3 predictions",
+                )
+
+        with gr.Accordion("About this model", open=False):
+            gr.Markdown(
+                "\n".join(
+                    [
+                        f"- **Model version:** `{model_version}` ({num_classes} classes, MobileNetV3-Small ONNX)",
+                        "- **Validation macro-F1:** `0.9944` (3-seed sweep mean ± std omitted; deployed seed 42)",
+                        "- **Test macro-F1 (evaluated once):** `0.9840` (95% group-bootstrap CI `0.8886-0.9959`)",
+                        "- **Weakest classes:** *Corn Gray leaf spot* / *Northern Leaf Blight* confusion",
+                        (
+                            f"- **Uncertainty threshold `{threshold:.2f}`:** Selected post-hoc on validation + "
+                            "synthetic out-of-distribution checks so accepted validation accuracy stays `0.9990` "
+                            "(`98.24%` coverage) while rejecting `76.30%` of synthetic OOD inputs. This threshold "
+                            "is a confidence filter, not a non-leaf detector."
+                        ),
+                    ]
+                )
+            )
+
+        gr.Markdown(
+            "\n".join(
+                [
+                    "---",
+                    (
+                        "**Attribution & Licenses:** Dataset derived from PlantVillage "
+                        "(Hughes & Salathe 2015; Mohanty, Hughes & Salathe 2016), **CC BY-SA 3.0**. "
+                        "Model weights **CC BY-SA 3.0**. Source code **MIT License**: "
+                        f"[GitHub ({REPO_URL})]({REPO_URL})."
+                    ),
+                    (
+                        "*No example images are bundled because dataset photos require per-image attribution "
+                        "and are not committed to the repository.*"
+                    ),
+                ]
+            )
+        )
+
+        predict_btn.click(
+            fn=predict_ui,
+            inputs=[image_in],
+            outputs=[label_out, status_out],
+            api_name=False,
+        )
+        clear_btn.click(
+            fn=lambda: (None, None, ""),
+            inputs=None,
+            outputs=[image_in, label_out, status_out],
+            queue=False,
+            api_name=False,
+        )
+
+    demo.queue(
+        default_concurrency_limit=max(1, cfg.max_concurrency),
+        max_size=20,
+        api_open=False,
+    )
+    # Expose handler for fast in-process unit testing without Playwright.
+    demo.predict_fn = predict_ui  # type: ignore[attr-defined]
+    return demo

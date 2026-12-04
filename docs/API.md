@@ -19,6 +19,7 @@ uvicorn --factory leafcheck.api:create_app --port 8000
 | `LEAFCHECK_MAX_CONCURRENCY` | `2` | Max simultaneous `/predict` inferences |
 | `LEAFCHECK_MIN_SIDE` | `64` | Minimum image width and height (px) |
 | `LEAFCHECK_MIN_STD` | `8.0` | Minimum grayscale pixel std (blocks blank/uniform images) |
+| `LEAFCHECK_ENABLE_UI` | `1` | Mount Gradio UI at `/` (`0` runs API routes only) |
 
 ## Endpoints
 

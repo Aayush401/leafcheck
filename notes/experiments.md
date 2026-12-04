@@ -136,6 +136,14 @@
 - **Result:** All FastAPI `TestClient` checks (`200`, `400`, `413`, `422`, `503` + `Retry-After`) and live `uvicorn` `/health` check pass without PyTorch.
 - **Next step:** Build the Gradio UI (Stage 9) and Docker + constrained Render CPU/memory tests (Stage 10).
 
+## 2026-12-04 — Stage 9 Gradio UI mounted on FastAPI
+
+- **Date:** 2026-12-04
+- **Goal:** Build the Gradio web UI (`src/leafcheck/ui.py`), extract shared validation checks (`src/leafcheck/validation.py`), mount `/` onto FastAPI (`LEAFCHECK_ENABLE_UI`), and benchmark server memory.
+- **Setup:** Installed `psutil` (`requirements-dev.txt`), kept `gradio==6.33.0` (`GRADIO_ANALYTICS_ENABLED=False` before import), moved Pillow/size/contrast/pixel-bomb checks into `src/leafcheck/validation.py`, implemented `build_demo` (`gr.Blocks`, upload-only PIL input, `gr.Label` top-3, status line, limitations, `About this model` accordion, CC BY-SA 3.0 / MIT footer, concurrency limit 2), mounted on `/` after API routes, and added `scripts/measure_app_memory.py` + `tests/test_ui.py`.
+- **Result:** Existing API tests, new UI/mounted-route tests, `ruff check .`, and Windows indicative RSS benchmark pass cleanly with no PyTorch.
+- **Next step:** Package and benchmark inside Docker under constrained CPU/RAM limits (Stage 10).
+
 
 
 
