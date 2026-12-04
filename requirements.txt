@@ -1,5 +1,6 @@
 fastapi==0.165.0
 uvicorn==0.55.0
+python-multipart==0.0.34
 gradio==6.33.0
 onnxruntime==1.32.0
 pillow==13.0.0

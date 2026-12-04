@@ -128,6 +128,15 @@
 - **Result:** Real ONNX model tests and local smoke benchmark pass cleanly with no `torch` dependency.
 - **Next step:** Build the FastAPI + Gradio web application and Docker container (Stage 8+) on top of `leafcheck.inference.Classifier`.
 
+## 2026-12-04 — Stage 8 FastAPI service with input validation & concurrency cap
+
+- **Date:** 2026-12-04
+- **Goal:** Build the FastAPI HTTP service (`create_app` factory) with bounded streaming upload checks, Pillow decoding/heuristics, non-blocking concurrency cap, and integration tests.
+- **Setup:** Pinned `python-multipart==0.0.34` in `requirements.txt`, implemented `src/leafcheck/api.py` (`GET /health`, `POST /predict`, `MAX_UPLOAD_MB=5`, `MAX_CONCURRENCY=2`, `MIN_SIDE=64`, `MIN_STD=8.0`, `MAX_IMAGE_PIXELS=50_000_000`, privacy-safe logging), `tests/test_api.py`, and `docs/API.md`.
+- **Result:** All FastAPI `TestClient` checks (`200`, `400`, `413`, `422`, `503` + `Retry-After`) and live `uvicorn` `/health` check pass without PyTorch.
+- **Next step:** Build the Gradio UI (Stage 9) and Docker + constrained Render CPU/memory tests (Stage 10).
+
+
 
 
 
