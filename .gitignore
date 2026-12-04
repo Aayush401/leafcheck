@@ -12,6 +12,7 @@ __pycache__/
 
 # Data and model artifacts
 data/
+my_photos/
 audit/
 image_audit.csv
 *.npz
