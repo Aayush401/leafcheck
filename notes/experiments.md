@@ -144,6 +144,14 @@
 - **Result:** Existing API tests, new UI/mounted-route tests, `ruff check .`, and Windows indicative RSS benchmark pass cleanly with no PyTorch.
 - **Next step:** Package and benchmark inside Docker under constrained CPU/RAM limits (Stage 10).
 
+## 2026-12-04 — v2 data tooling & pre-registered protocol (PlantDoc)
+
+- **Date:** 2026-12-04
+- **Goal:** Build v2 dataset preparation and grouping/manifest tooling for PlantDoc without downloading images locally, and lock the v2 decision rule before any v2 training.
+- **Setup:** Added `src/leafcheck/classmap.py` (28-folder `PLANTDOC_TO_PV` mapping + `check_map` + two flagged taxonomy assumptions), `scripts/prepare_plantdoc.py` (256x256 JPEG export, MD5, 64-bit `dhash`, duplicate audit, repo SHA tracking), `src/leafcheck/manifest_v3.py` + `scripts/make_manifest_v3.py` (single-linkage Hamming `<= 6` + MD5 clustering, near-dup `test` -> `excluded`, 12% whole-cluster `val` per class for classes with `>= 5` clusters, `splits_v2` PlantVillage preservation), `tests/test_manifest_v3.py`, and `docs/V2_PROTOCOL.md`. Updated `docs/DATA_LICENSE.md` to record Mendeley Plant Leaves was not used (API returned 0 files).
+- **Result:** All synthetic unit tests and `ruff check .` pass locally; Kaggle execution pending.
+- **Next step:** Run `prepare_plantdoc.py` and `make_manifest_v3.py` on Kaggle against the cloned `PlantDoc-Dataset` repo and execute v2 training under `docs/V2_PROTOCOL.md`.
+
 
 
 

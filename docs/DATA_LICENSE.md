@@ -25,6 +25,6 @@
 ## v2 data sources (checked 4 Dec 2026)
 
 - **PlantDoc** (Singh et al., CoDS-COMAD 2020; `github.com/pratikkayal/PlantDoc-Dataset`): License CC BY 4.0 as stated in the authors' GitHub repository; internet-scraped images, 2,598 images, 13 species, 27 classes; images cropped from the same original photo may appear several times (leakage risk, will be grouped). The copyright of the underlying internet photos was not verified by me.
-- **Plant Leaves** (Chouhan, Kaul, Singh, Jain, Mendeley Data 2019, `doi 10.17632/hb74ynkjcn.1`): Licence box on the Mendeley page, read by me on 4 Dec 2026: CC BY 4.0; 12 species, healthy vs diseased only; captured in a closed environment.
+- **Plant Leaves** (Chouhan, Kaul, Singh, Jain, Mendeley Data 2019, `doi 10.17632/hb74ynkjcn.1`): Licence box on the Mendeley page, read by me on 4 Dec 2026: CC BY 4.0; 12 species, healthy vs diseased only; captured in a closed environment. **NOT used:** Mendeley API lists 0 files.
 - **Rejected:** PlantSeg and PlantWild (CC BY-NC-ND 4.0: non-commercial, no derivatives); LeafNet (no license stated on its data portal; assembled from various studies).
 - **Combined weights:** Released under CC BY-SA 3.0 (PlantVillage share-alike), with attribution to all three sources; this is information, not legal advice.

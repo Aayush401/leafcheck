@@ -17,6 +17,9 @@ data/
 my_photos/
 audit/
 image_audit.csv
+plantdoc_index.csv
+plantdoc/
+**/plantdoc/
 *.npz
 *.onnx
 models/*.onnx
