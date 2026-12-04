@@ -81,9 +81,9 @@ def _peek_model_metadata(
         labels_obj = getattr(classifier, "labels", ())
         crops = supported_crops_from_labels(labels_obj) if labels_obj else []
         return (
-            str(getattr(classifier, "model_version", "mnv3s-s42-v1")),
+            str(getattr(classifier, "model_version", "mnv3s-v2-s42")),
             len(labels_obj) or 38,
-            float(getattr(classifier, "threshold", 0.70)),
+            float(getattr(classifier, "threshold", 0.65)),
             crops,
         )
     cfg_file = Path(config_path)
@@ -98,14 +98,14 @@ def _peek_model_metadata(
             )
             crops = supported_crops_from_labels(labels_raw) if labels_raw else []
             return (
-                str(cfg.get("model_version", "mnv3s-s42-v1")),
+                str(cfg.get("model_version", "mnv3s-v2-s42")),
                 len(labels_raw) or 38,
-                float(cfg.get("uncertain_threshold", 0.70)),
+                float(cfg.get("uncertain_threshold", 0.65)),
                 crops,
             )
         except (OSError, ValueError, TypeError, KeyError):
             pass
-    return "mnv3s-s42-v1", 38, 0.70, []
+    return "mnv3s-v2-s42", 38, 0.65, []
 
 
 def format_status_line(
@@ -235,15 +235,28 @@ def build_demo(
             gr.Markdown(
                 "\n".join(
                     [
-                        f"- **Model version:** `{model_version}` ({num_classes} classes, MobileNetV3-Small ONNX)",
-                        "- **Validation macro-F1:** `0.9944` (3-seed sweep mean ± std omitted; deployed seed 42)",
-                        "- **Test macro-F1 (evaluated once):** `0.9840` (95% group-bootstrap CI `0.8886-0.9959`)",
-                        "- **Weakest classes:** *Corn Gray leaf spot* / *Northern Leaf Blight* confusion",
                         (
-                            f"- **Uncertainty threshold `{threshold:.2f}`:** Selected post-hoc on validation + "
-                            "synthetic out-of-distribution checks so accepted validation accuracy stays `0.9990` "
-                            "(`98.24%` coverage) while rejecting `76.30%` of synthetic OOD inputs. This threshold "
-                            "is a confidence filter, not a non-leaf detector."
+                            f"- **Model version:** `{model_version}` ({num_classes} classes, "
+                            "MobileNetV3-Small ONNX trained on PlantVillage + PlantDoc)"
+                        ),
+                        (
+                            "- **Lab photos (PlantVillage test, `n=8,233`):** accuracy `97.7%` "
+                            "(95% CI `95.5-99.1`), macro-F1 `0.973`"
+                        ),
+                        (
+                            "- **Field-style internet photos (PlantDoc test, `222` images):** "
+                            "accuracy `59.0%` (95% CI `52.7-65.8`). Field-style performance is "
+                            "limited and per-class results are noisy (`3–10` photos per class)."
+                        ),
+                        (
+                            "- **Weakest known confusion:** *Corn Northern Leaf Blight* vs "
+                            "*Corn Gray leaf spot* (`85` of `254` PlantVillage test photos misclassified)"
+                        ),
+                        (
+                            f"- **Uncertainty threshold `{threshold:.2f}`:** Rule 1 validation "
+                            "threshold (`94.75%` val coverage, `0.9953` accepted accuracy; synthetic OOD "
+                            "acceptance `44.70%`), used as a mild `\"Not sure\"` filter only—not a "
+                            "non-leaf detector; the blank-image check handles blank inputs."
                         ),
                     ]
                 )

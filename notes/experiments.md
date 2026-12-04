@@ -160,6 +160,22 @@
 - **Result:** Pending `pytest` + `ruff check .` verification locally (no `torch` installed locally).
 - **Next step:** Run v2 training and `eval_val_by_source.py` + `decide_v2.py` on Kaggle and record the validation-only v1 vs v2 decision.
 
+## 2026-12-04 — v2 held-out test evaluation (PlantVillage + PlantDoc)
+
+- **Date:** 2026-12-04
+- **Goal:** Run the locked one-time held-out test evaluations for v2 (`PlantVillage` + `PlantDoc`) and v1 (`PlantDoc` only) under `docs/EVAL_PROTOCOL_V2.md`, plus record the v2 validation decision.
+- **Setup:** Landed `models/leafcheck_v2_mnv3s_s42.onnx` (`6.17` MB, `2.38` ms 1-thread median, `95.3` MB peak, `1.0000` argmax parity) and `reports/stage5_v2/` (`lock_v2.json`, `lock_v1_plantdoc.json`). Formal pre-registered rule outcome was `v1` (part 1 `+0.4607` passed, part 2 PV val macro-F1 `0.9807 < 0.9894` missed by `0.0087`); deployed `v2` via documented deviation (`docs/V2_PROTOCOL.md`).
+- **Result:** On PlantVillage test (`n=8,233`): v2 `0.9772` acc (`0.9547-0.9910`) / `0.9734` macro-F1 (`188` errors, ECE `0.1402`) vs v1 `0.9879` / `0.9840`. On PlantDoc test (`n=222`, `27` classes): v2 `0.5901` acc (`0.5270-0.6578`) / `0.5759` macro-F1 (`91` errors, ECE `0.0790`) vs v1 `0.2162` (`0.1577-0.2703`) / `0.1924` (`174` errors). Model frozen (not modified after test).
+- **Next step:** Run v2 robustness and OOD threshold calibration on validation (`docs/ROBUSTNESS_PROTOCOL.md`).
+
+## 2026-12-04 — v2 robustness, OOD checks & app switch
+
+- **Date:** 2026-12-04
+- **Goal:** Measure v2 validation robustness and synthetic OOD behaviour, pick threshold cleanly without reading test images, and switch `models/app_config.json` to v2 with v1 kept as fallback (`models/app_config_v1.json`).
+- **Setup:** Ran `scripts/robustness.py` on `manifests/splits_v3.csv` (`val` `n=8,470`) and `scripts/choose_app_threshold.py`. Updated `models/app_config.json`, `src/leafcheck/ui.py`, docs, and tests to `mnv3s-v2-s42` (`0.65`).
+- **Result:** Clean val acc `0.9739` / macro-F1 `0.9620`; colour-reliance flag NOT triggered (`grayscale` `0.9032`, `-7.2` pp vs clean `0.9750`; `corners_only` `0.0897`). Rule 1 selected `0.65` (`94.75%` val coverage, `0.9953` accepted acc; overall OOD acceptance `44.70%`: `noise 0.0%`, `solid_color 92.5%`, `gradient 93.5%`, `checkerboard 8.5%`, `patch_shuffle 29.0%`); Rule 2 found no qualifying threshold. `0.65` acts as a mild `"Not sure"` filter only.
+- **Next step:** Docker packaging and constrained runtime verification (Stage 10).
+
 
 
 

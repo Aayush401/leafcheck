@@ -1,0 +1,16 @@
+true_class,predicted_class,count,share_of_true
+Soybean___healthy,Tomato___Late_blight,5,0.625
+Corn_(maize)___Northern_Leaf_Blight,Corn_(maize)___Cercospora_leaf_spot Gray_leaf_spot,5,0.5
+Peach___healthy,Blueberry___healthy,4,0.444444
+Tomato___Septoria_leaf_spot,Tomato___Early_blight,4,0.4
+Potato___Late_blight,Tomato___Late_blight,3,0.6
+Soybean___healthy,Blueberry___healthy,3,0.375
+Strawberry___healthy,Grape___healthy,3,0.375
+Tomato___healthy,Tomato___Late_blight,3,0.375
+Apple___healthy,Blueberry___healthy,3,0.333333
+Peach___healthy,Tomato___Late_blight,3,0.333333
+"Pepper,_bell___Bacterial_spot","Pepper,_bell___healthy",3,0.333333
+Apple___Apple_scab,Strawberry___Leaf_scorch,3,0.3
+Apple___Cedar_apple_rust,Corn_(maize)___Cercospora_leaf_spot Gray_leaf_spot,3,0.3
+Blueberry___healthy,Tomato___Late_blight,3,0.3
+Cherry_(including_sour)___healthy,Apple___healthy,3,0.3

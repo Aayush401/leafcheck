@@ -1,0 +1,14 @@
+{
+  "date": "2026-12-04T09:23:18.115011+00:00",
+  "tag": "v2",
+  "model": "models/leafcheck_v2_mnv3s_s42.onnx",
+  "model_sha256": "443f37a40d8d02b177f3ee5f38727a3076e6eb1f05bdffe4c145cc57e2afff8a",
+  "manifest": "manifests/splits_v3.csv",
+  "manifest_sha256": "08ca15976bc3a76d41c7c8c5676fa35fb21789a26d2c598e4e18c60487226bc1",
+  "sources": [
+    "plantdoc",
+    "plantvillage"
+  ],
+  "n_rows": 8455,
+  "forced": false
+}

@@ -1,0 +1,16 @@
+true_class,predicted_class,count,share_of_true
+Corn_(maize)___Northern_Leaf_Blight,Corn_(maize)___Cercospora_leaf_spot Gray_leaf_spot,85,0.334646
+Tomato___Tomato_Yellow_Leaf_Curl_Virus,Tomato___Bacterial_spot,20,0.027285
+Tomato___Bacterial_spot,Tomato___Target_Spot,7,0.021875
+Grape___Esca_(Black_Measles),Grape___Black_rot,5,0.024155
+Tomato___Septoria_leaf_spot,Tomato___Target_Spot,5,0.020492
+Tomato___Tomato_Yellow_Leaf_Curl_Virus,Tomato___Spider_mites Two-spotted_spider_mite,5,0.006821
+Apple___Apple_scab,Apple___healthy,4,0.042105
+Tomato___Leaf_Mold,Tomato___Septoria_leaf_spot,4,0.027778
+Tomato___Target_Spot,Tomato___Spider_mites Two-spotted_spider_mite,4,0.017094
+Tomato___Septoria_leaf_spot,Tomato___Bacterial_spot,4,0.016393
+Potato___Late_blight,Tomato___Late_blight,3,0.02027
+Tomato___Spider_mites Two-spotted_spider_mite,Tomato___Target_Spot,3,0.011905
+Tomato___Late_blight,Potato___Late_blight,3,0.009836
+Tomato___Late_blight,Tomato___Bacterial_spot,3,0.009836
+Tomato___Bacterial_spot,Tomato___Late_blight,3,0.009375

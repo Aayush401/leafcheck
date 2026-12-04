@@ -14,7 +14,8 @@ from leafcheck.evalutils import sha256_file
 from leafcheck.inference import Classifier, InvalidImageError, Prediction, pretty_label
 
 CONFIG_PATH = Path("models/app_config.json")
-MODEL_PATH = Path("models/leafcheck_mnv3s_s42.onnx")
+FALLBACK_CONFIG_PATH = Path("models/app_config_v1.json")
+MODEL_PATH = Path("models/leafcheck_v2_mnv3s_s42.onnx")
 LABELS_PATH = Path("models/labels.json")
 
 
@@ -25,10 +26,15 @@ def classifier() -> Classifier:
 
 
 def test_classifier_loads_38_labels(classifier: Classifier) -> None:
-    """Classifier loads cleanly from app_config.json with 38 class labels."""
+    """Classifier loads cleanly from app_config.json (v2) and fallback v1 config works."""
     assert len(classifier.labels) == 38
-    assert classifier.model_version == "mnv3s-s42-v1"
-    assert classifier.threshold == pytest.approx(0.7)
+    assert classifier.model_version == "mnv3s-v2-s42"
+    assert classifier.threshold == pytest.approx(0.65)
+
+    v1_clf = Classifier.from_config(FALLBACK_CONFIG_PATH)
+    assert len(v1_clf.labels) == 38
+    assert v1_clf.model_version == "mnv3s-s42-v1"
+    assert v1_clf.threshold == pytest.approx(0.7)
 
 
 def test_probabilities_sum_to_one_and_top_k_sorted(classifier: Classifier) -> None:

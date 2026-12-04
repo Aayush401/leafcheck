@@ -82,3 +82,28 @@ Test whether the frozen `MobileNetV3-Small` model (`models/leafcheck_mnv3s_s42.o
   - The model was **not** changed.
   - Known weaknesses: heavy colour reliance; sensitivity to noise, blur, and rotation (training used flips and mild colour jitter only, with no rotation or blur); and no real-world photos were tested.
 
+## v2 results (4 Dec 2026), validation only
+
+- **Full clean validation (`n=8,470`):** accuracy `0.9739`, macro-F1 `0.9620`.
+- **Subset condition accuracies:**
+  - `corners_only`: `0.0897`
+  - `noise_sigma25`: `0.8489`
+  - `grayscale`: `0.9032`
+  - `center_crop_0.6`: `0.9556`
+  - `rotate90`: `0.9622`
+  - `blur_r2`: `0.9679`
+  - `jpeg_q30`: `0.9684`
+  - `contrast_0.6`: `0.9717`
+  - `contrast_1.4`: `0.9736`
+  - `brightness_0.6`: `0.9740`
+  - `clean`: `0.9750`
+  - `brightness_1.4`: `0.9750`
+- **Shortcut flags:**
+  - **Colour-reliance flag NOT triggered:** `grayscale` dropped `7.2` percentage points (versus `v1`'s `65.9` pp drop).
+  - **Background-shortcut flag NOT triggered:** `corners_only` accuracy was `8.97%` (weak test).
+- **Threshold & synthetic OOD acceptance:**
+  - Rule 1 chose `0.65` (validation coverage `94.75%`, accepted accuracy `0.9953`).
+  - Rule 2 (OOD acceptance `<= 30%` and validation coverage `>= 90%`) found **no** qualifying threshold.
+  - OOD acceptance at `0.65`: overall `44.70%` (`noise` `0.0%`, `solid_color` `92.5%`, `gradient` `93.5%`, `checkerboard` `8.5%`, `patch_shuffle` `29.0%`).
+- **Decision:** The app uses `0.65` as a mild `"not sure"` filter only; it is **not** a non-leaf detector, and the blank-image check does the real work for blank inputs.
+

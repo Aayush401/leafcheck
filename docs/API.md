@@ -30,8 +30,8 @@ Returns service and model readiness:
 ```json
 {
   "status": "ok",
-  "model_version": "mnv3s-s42-v1",
-  "threshold": 0.7,
+  "model_version": "mnv3s-v2-s42",
+  "threshold": 0.65,
   "classes": 38,
   "crops": [
     "Apple",
@@ -66,7 +66,7 @@ curl.exe -F "file=@C:\path\to\image.jpg" http://127.0.0.1:8000/predict
 
 ```json
 {
-  "model_version": "mnv3s-s42-v1",
+  "model_version": "mnv3s-v2-s42",
   "top1": {
     "label": "Tomato___Late_blight",
     "crop": "Tomato",
@@ -75,7 +75,7 @@ curl.exe -F "file=@C:\path\to\image.jpg" http://127.0.0.1:8000/predict
     "probability": 0.892341
   },
   "uncertain": false,
-  "threshold": 0.7,
+  "threshold": 0.65,
   "top_k": [
     {
       "label": "Tomato___Late_blight",

@@ -47,8 +47,8 @@ def test_health_endpoint(client: TestClient) -> None:
     assert resp.status_code == 200
     body = resp.json()
     assert body["status"] == "ok"
-    assert body["model_version"] == "mnv3s-s42-v1"
-    assert body["threshold"] == pytest.approx(0.7)
+    assert body["model_version"] == "mnv3s-v2-s42"
+    assert body["threshold"] == pytest.approx(0.65)
     assert body["classes"] == 38
     assert isinstance(body["crops"], list)
     assert len(body["crops"]) == 14
@@ -73,9 +73,9 @@ def test_predict_valid_images_and_schema(
     assert resp.status_code == 200
     body = resp.json()
 
-    assert body["model_version"] == "mnv3s-s42-v1"
+    assert body["model_version"] == "mnv3s-v2-s42"
     assert isinstance(body["uncertain"], bool)
-    assert body["threshold"] == pytest.approx(0.7)
+    assert body["threshold"] == pytest.approx(0.65)
     assert isinstance(body["latency_ms"], float)
     assert body["notes"] == STANDARD_NOTES
 

@@ -1,0 +1,13 @@
+{
+  "date": "2026-12-04T09:23:58.969278+00:00",
+  "tag": "v1_plantdoc",
+  "model": "models/leafcheck_mnv3s_s42.onnx",
+  "model_sha256": "c1e889714ca7168b8feed27d392669469a187f69f94ed569b19759e070fd8d19",
+  "manifest": "manifests/splits_v3.csv",
+  "manifest_sha256": "08ca15976bc3a76d41c7c8c5676fa35fb21789a26d2c598e4e18c60487226bc1",
+  "sources": [
+    "plantdoc"
+  ],
+  "n_rows": 222,
+  "forced": false
+}

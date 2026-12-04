@@ -146,6 +146,10 @@ def test_mounted_ui_and_api_routes_work_together(shared_classifier: Classifier) 
         assert APP_TITLE in r_root.text
         assert "Supported crops (14):" in r_root.text
         assert "Other plants are not supported and any answer for them is meaningless." in r_root.text
+        assert "mnv3s-v2-s42" in r_root.text
+        assert "97.7%" in r_root.text
+        assert "59.0%" in r_root.text
+        assert "0.65" in r_root.text
 
         r_health = client.get("/health")
         assert r_health.status_code == 200

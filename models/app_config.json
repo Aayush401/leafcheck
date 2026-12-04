@@ -1,10 +1,10 @@
 {
-  "model_file": "leafcheck_mnv3s_s42.onnx",
-  "model_sha256": "c1e889714ca7168b8feed27d392669469a187f69f94ed569b19759e070fd8d19",
+  "model_file": "leafcheck_v2_mnv3s_s42.onnx",
+  "model_sha256": "443f37a40d8d02b177f3ee5f38727a3076e6eb1f05bdffe4c145cc57e2afff8a",
   "labels_file": "labels.json",
   "input_size": 224,
-  "uncertain_threshold": 0.7,
+  "uncertain_threshold": 0.65,
   "top_k": 3,
-  "model_version": "mnv3s-s42-v1",
-  "notes": "threshold chosen post-hoc on validation + synthetic OOD, 4 Dec 2026; not a non-leaf detector"
+  "model_version": "mnv3s-v2-s42",
+  "notes": "v2 trained on PlantVillage + PlantDoc; threshold = rule 1 value, 4 Dec 2026; not a non-leaf detector; deployed as a documented deviation from the pre-registered rule, see docs/V2_PROTOCOL.md"
 }

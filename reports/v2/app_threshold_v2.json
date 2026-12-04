@@ -1,0 +1,109 @@
+{
+  "app_threshold": null,
+  "rule": {
+    "max_ood_acceptance": 0.3,
+    "min_val_coverage": 0.9
+  },
+  "selected_metrics": null,
+  "candidates": [
+    {
+      "threshold": 0.3,
+      "val_coverage": 0.993861,
+      "val_accepted_accuracy": 0.97838,
+      "ood_overall_accept": 0.724,
+      "ood_by_set": {
+        "noise": 0.6,
+        "solid_color": 1.0,
+        "gradient": 1.0,
+        "checkerboard": 0.295,
+        "patch_shuffle": 0.725
+      },
+      "qualifies": false
+    },
+    {
+      "threshold": 0.4,
+      "val_coverage": 0.986541,
+      "val_accepted_accuracy": 0.983126,
+      "ood_overall_accept": 0.553,
+      "ood_by_set": {
+        "noise": 0.075,
+        "solid_color": 1.0,
+        "gradient": 0.995,
+        "checkerboard": 0.175,
+        "patch_shuffle": 0.52
+      },
+      "qualifies": false
+    },
+    {
+      "threshold": 0.5,
+      "val_coverage": 0.974262,
+      "val_accepted_accuracy": 0.988124,
+      "ood_overall_accept": 0.505,
+      "ood_by_set": {
+        "noise": 0.005,
+        "solid_color": 0.995,
+        "gradient": 0.995,
+        "checkerboard": 0.135,
+        "patch_shuffle": 0.395
+      },
+      "qualifies": false
+    },
+    {
+      "threshold": 0.6,
+      "val_coverage": 0.959268,
+      "val_accepted_accuracy": 0.992369,
+      "ood_overall_accept": 0.467,
+      "ood_by_set": {
+        "noise": 0.0,
+        "solid_color": 0.96,
+        "gradient": 0.945,
+        "checkerboard": 0.105,
+        "patch_shuffle": 0.325
+      },
+      "qualifies": false
+    },
+    {
+      "threshold": 0.7,
+      "val_coverage": 0.929516,
+      "val_accepted_accuracy": 0.99746,
+      "ood_overall_accept": 0.396,
+      "ood_by_set": {
+        "noise": 0.0,
+        "solid_color": 0.88,
+        "gradient": 0.85,
+        "checkerboard": 0.05,
+        "patch_shuffle": 0.2
+      },
+      "qualifies": false
+    },
+    {
+      "threshold": 0.8,
+      "val_coverage": 0.75856,
+      "val_accepted_accuracy": 0.998132,
+      "ood_overall_accept": 0.292,
+      "ood_by_set": {
+        "noise": 0.0,
+        "solid_color": 0.675,
+        "gradient": 0.63,
+        "checkerboard": 0.02,
+        "patch_shuffle": 0.135
+      },
+      "qualifies": false
+    },
+    {
+      "threshold": 0.9,
+      "val_coverage": 0.188076,
+      "val_accepted_accuracy": 0.998745,
+      "ood_overall_accept": 0.134,
+      "ood_by_set": {
+        "noise": 0.0,
+        "solid_color": 0.36,
+        "gradient": 0.285,
+        "checkerboard": 0.005,
+        "patch_shuffle": 0.02
+      },
+      "qualifies": false
+    }
+  ],
+  "note": "post-hoc rule added on 4 Dec 2026 after the first rule (0.30) was found degenerate; chosen on validation and synthetic OOD only; test predictions not used"
+}

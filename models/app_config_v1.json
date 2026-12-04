@@ -1,0 +1,10 @@
+{
+  "model_file": "leafcheck_mnv3s_s42.onnx",
+  "model_sha256": "c1e889714ca7168b8feed27d392669469a187f69f94ed569b19759e070fd8d19",
+  "labels_file": "labels.json",
+  "input_size": 224,
+  "uncertain_threshold": 0.7,
+  "top_k": 3,
+  "model_version": "mnv3s-s42-v1",
+  "notes": "threshold chosen post-hoc on validation + synthetic OOD, 4 Dec 2026; not a non-leaf detector"
+}
