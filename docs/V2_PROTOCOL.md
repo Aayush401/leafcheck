@@ -5,9 +5,9 @@ Written before any v2 model training or evaluation on 4 Dec 2026.
 ## Setup & Training Changes from v1
 
 - **Model backbone:** Same `mobilenetv3_small_100.lamb_in1k` architecture (`38` output classes, same label space as v1).
-- **Dataset (`manifests/splits_v3.csv`):**
-  - PlantVillage (`manifests/splits_v2.csv`) rows and splits remain completely unchanged.
-  - PlantDoc (`github.com/pratikkayal/PlantDoc-Dataset`, 28 `train/` folders, 27 `test/` folders mapped via `PLANTDOC_TO_PV`) added and grouped by single-linkage near-duplicate clustering (`Hamming <= 6` + exact MD5).
+- **Dataset (`manifests/splits_v3.csv`, `56,883` rows total):**
+  - PlantVillage (`manifests/splits_v2.csv`): `54,305` rows unchanged (`train`: `37,882`, `val`: `8,190`, `test`: `8,233`).
+  - PlantDoc (`github.com/pratikkayal/PlantDoc-Dataset`, commit `5467f6012d78d1c446145d5f582da6096f852ae8`, 28 `train/` folders, 27 `test/` folders mapped via `PLANTDOC_TO_PV`): `2,578` images grouped into `2,502` clusters (`train`: `2,062`, `val`: `280`, `test`: `222`, `excluded`: `14` near-duplicates to train).
   - PlantDoc `train` rows are repeated `4x` per epoch during training.
 - **Stronger augmentation:** Random rotation (`30` degrees), blur, random grayscale (`p = 0.1`), and color jitter (`0.4`).
 - **Checkpoint selection:** Best epoch is chosen using combined validation macro-F1.

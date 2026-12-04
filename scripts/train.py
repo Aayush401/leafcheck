@@ -1,4 +1,4 @@
-"""Stage 3 training script for LeafCheck (train + val only; test set is locked until Stage 5)."""
+"""Stage 3 / v2 training script for LeafCheck (train + val only; never test or excluded)."""
 
 from __future__ import annotations
 
@@ -15,12 +15,13 @@ from pathlib import Path, PurePosixPath
 from typing import Any
 
 BASELINE_REPORT_PATH = Path("reports/stage2/baselines.json")
+REFERENCE_LABELS_PATH = Path("models/labels.json")
 
 
 def parse_args(argv: list[str] | None = None) -> argparse.Namespace:
     """Parse command-line arguments."""
     parser = argparse.ArgumentParser(
-        description="Train LeafCheck classifier on train/val splits (test locked for Stage 5)."
+        description="Train LeafCheck classifier on train/val splits (never test or excluded)."
     )
     parser.add_argument("--manifest", default="manifests/splits_v2.csv")
     parser.add_argument("--img-dir", default="data/plantvillage")
@@ -33,6 +34,18 @@ def parse_args(argv: list[str] | None = None) -> argparse.Namespace:
     parser.add_argument("--label-smoothing", type=float, default=0.1)
     parser.add_argument("--seed", type=int, default=42)
     parser.add_argument("--workers", type=int, default=4)
+    parser.add_argument(
+        "--plantdoc-repeat",
+        type=int,
+        default=1,
+        help="Repeat each PlantDoc train row N times per epoch (default: 1).",
+    )
+    parser.add_argument(
+        "--aug",
+        choices=("basic", "strong"),
+        default="basic",
+        help="Train augmentation preset: 'basic' (v1) or 'strong' (v2).",
+    )
     parser.add_argument(
         "--max-train",
         type=int,
@@ -72,15 +85,43 @@ def _load_stage2_baselines(path: Path) -> dict[str, Any]:
     }
 
 
-def _evaluate_model(
+def _build_train_aug(transforms: Any, img_size: int, aug_mode: str) -> Any:
+    """Construct torchvision train augmentation pipeline ('basic' or 'strong')."""
+    if aug_mode == "basic":
+        return transforms.Compose(
+            [
+                transforms.RandomResizedCrop(img_size, scale=(0.5, 1.0), ratio=(0.9, 1.1)),
+                transforms.RandomHorizontalFlip(),
+                transforms.RandomVerticalFlip(),
+                transforms.ColorJitter(brightness=0.2, contrast=0.2, saturation=0.2, hue=0.02),
+            ]
+        )
+    if aug_mode == "strong":
+        return transforms.Compose(
+            [
+                transforms.RandomResizedCrop(img_size, scale=(0.5, 1.0), ratio=(0.9, 1.1)),
+                transforms.RandomHorizontalFlip(),
+                transforms.RandomVerticalFlip(),
+                transforms.RandomRotation(30),
+                transforms.RandomApply(
+                    [transforms.GaussianBlur(kernel_size=5, sigma=(0.1, 2.0))],
+                    p=0.3,
+                ),
+                transforms.RandomGrayscale(p=0.1),
+                transforms.ColorJitter(brightness=0.4, contrast=0.4, saturation=0.4, hue=0.05),
+            ]
+        )
+    raise ValueError(f"Unsupported --aug preset: {aug_mode!r}")
+
+
+def _evaluate_predictions(
     model: Any,
     val_loader: Any,
     device: Any,
-    n_classes: int,
     use_amp: bool,
-    confusion_matrix_fn: Any,
-) -> Any:
-    """Run validation inference and return the confusion matrix."""
+) -> tuple[Any, Any]:
+    """Run validation inference and return (y_true, y_pred) numpy arrays."""
+    import numpy as np
     import torch
 
     model.eval()
@@ -96,11 +137,7 @@ def _evaluate_model(
             all_preds.append(preds)
             all_targets.append(targets.numpy())
 
-    import numpy as np
-
-    y_pred = np.concatenate(all_preds)
-    y_true = np.concatenate(all_targets)
-    return confusion_matrix_fn(y_true, y_pred, n_classes)
+    return np.concatenate(all_targets), np.concatenate(all_preds)
 
 
 def main(argv: list[str] | None = None) -> None:
@@ -119,24 +156,34 @@ def main(argv: list[str] | None = None) -> None:
     from torch.utils.data import DataLoader, Dataset
     from torchvision import transforms
 
-    from leafcheck.metrics import accuracy, confusion_matrix, macro_f1, per_class_prf
+    from leafcheck.metrics import per_class_prf
     from leafcheck.preprocess import IMG_SIZE, normalize_array, preprocess_pil
     from leafcheck.trainutils import (
         build_label_index,
         class_weights,
+        compute_metrics_by_source,
+        expand_plantdoc_train_rows,
         load_manifest,
+        row_source,
         set_seed,
         stratified_subset,
     )
 
-    # SAFETY: test set is reserved for Stage 5
+    # SAFETY: test and excluded splits must never be loaded or evaluated during training.
     train_rows = load_manifest(args.manifest, splits="train")
     val_rows = load_manifest(args.manifest, splits="val")
     assert all(r["split"] == "train" for r in train_rows)
     assert all(r["split"] == "val" for r in val_rows)
-    assert all(r["split"] != "test" for r in train_rows + val_rows)
+    assert all(r["split"] not in ("test", "excluded") for r in train_rows + val_rows)
 
     label_list = build_label_index(train_rows)
+    if REFERENCE_LABELS_PATH.is_file():
+        ref_raw = json.loads(REFERENCE_LABELS_PATH.read_text(encoding="utf-8"))
+        ref_labels = [str(ref_raw[str(i)]["label"]) for i in range(len(ref_raw))]
+        assert len(ref_labels) == 38, f"Expected 38 labels in {REFERENCE_LABELS_PATH}"
+        assert label_list == ref_labels, (
+            f"Sorted train labels do not match {REFERENCE_LABELS_PATH} order."
+        )
     label_to_idx = {lbl: idx for idx, lbl in enumerate(label_list)}
 
     label_meta: dict[str, dict[str, str]] = {}
@@ -147,6 +194,9 @@ def main(argv: list[str] | None = None) -> None:
 
     train_rows = stratified_subset(train_rows, args.max_train, seed=args.seed)
     val_rows = stratified_subset(val_rows, args.max_val, seed=args.seed)
+    train_rows = expand_plantdoc_train_rows(train_rows, repeat=args.plantdoc_repeat)
+    assert all(r["split"] == "train" for r in train_rows)
+    assert all(r["split"] not in ("test", "excluded") for r in train_rows + val_rows)
 
     set_seed(args.seed)
     torch.manual_seed(args.seed)
@@ -155,14 +205,8 @@ def main(argv: list[str] | None = None) -> None:
     torch.backends.cudnn.deterministic = True
     torch.backends.cudnn.benchmark = False
 
-    train_aug = transforms.Compose(
-        [
-            transforms.RandomResizedCrop(IMG_SIZE, scale=(0.5, 1.0), ratio=(0.9, 1.1)),
-            transforms.RandomHorizontalFlip(),
-            transforms.RandomVerticalFlip(),
-            transforms.ColorJitter(brightness=0.2, contrast=0.2, saturation=0.2, hue=0.02),
-        ]
-    )
+    train_aug = _build_train_aug(transforms, IMG_SIZE, args.aug)
+    val_sources = [row_source(row) for row in val_rows]
 
     img_dir = Path(args.img_dir)
 
@@ -221,6 +265,7 @@ def main(argv: list[str] | None = None) -> None:
     model = timm.create_model(args.model, pretrained=True, num_classes=len(label_list))
     model = model.to(device=device, memory_format=torch.channels_last)
 
+    # Class weights use expanded train counts (including --plantdoc-repeat).
     train_counts_counter = Counter(row["label"] for row in train_rows)
     counts_arr = [max(1, train_counts_counter[lbl]) for lbl in label_list]
     weights = class_weights(counts_arr, power=0.5)
@@ -264,6 +309,10 @@ def main(argv: list[str] | None = None) -> None:
                 "train_loss",
                 "val_accuracy",
                 "val_macro_f1",
+                "pv_val_accuracy",
+                "pv_val_macro_f1",
+                "pd_val_accuracy",
+                "pd_val_macro_f1",
                 "lr",
                 "epoch_sec",
                 "imgs_per_sec",
@@ -299,19 +348,33 @@ def main(argv: list[str] | None = None) -> None:
             seen_samples += bs
 
         train_loss = running_loss / max(1, seen_samples)
-        cm = _evaluate_model(
-            model, val_loader, device, len(label_list), use_amp, confusion_matrix
-        )
-        val_acc = accuracy(cm)
-        val_f1 = macro_f1(cm)
+        y_true, y_pred = _evaluate_predictions(model, val_loader, device, use_amp)
+        val_summary = compute_metrics_by_source(y_true, y_pred, val_sources, len(label_list))
+        combined = val_summary["combined"]
+        by_src = val_summary["by_source"]
+        val_acc = float(combined["accuracy"])
+        val_f1 = float(combined["macro_f1"])
+        pv_metrics = by_src.get("plantvillage")
+        pd_metrics = by_src.get("plantdoc")
+
         epoch_sec = time.perf_counter() - epoch_start
         imgs_per_sec = float(seen_samples) / max(1e-6, epoch_sec)
         current_lr = float(optimizer.param_groups[0]["lr"])
 
+        pv_str = (
+            f" | pv={pv_metrics['accuracy']:.4f}/{pv_metrics['macro_f1']:.4f}"
+            if pv_metrics
+            else ""
+        )
+        pd_str = (
+            f" | pd={pd_metrics['accuracy']:.4f}/{pd_metrics['macro_f1']:.4f}"
+            if pd_metrics
+            else ""
+        )
         print(
             f"Epoch {epoch:02d}/{args.epochs:02d} | "
             f"train_loss={train_loss:.4f} | val_acc={val_acc:.4f} | "
-            f"val_macro_f1={val_f1:.4f} | lr={current_lr:.2e} | "
+            f"val_macro_f1={val_f1:.4f}{pv_str}{pd_str} | lr={current_lr:.2e} | "
             f"{epoch_sec:.1f}s ({imgs_per_sec:.1f} img/s)"
         )
 
@@ -323,6 +386,10 @@ def main(argv: list[str] | None = None) -> None:
                     f"{train_loss:.6f}",
                     f"{val_acc:.6f}",
                     f"{val_f1:.6f}",
+                    f"{pv_metrics['accuracy']:.6f}" if pv_metrics else "",
+                    f"{pv_metrics['macro_f1']:.6f}" if pv_metrics else "",
+                    f"{pd_metrics['accuracy']:.6f}" if pd_metrics else "",
+                    f"{pd_metrics['macro_f1']:.6f}" if pd_metrics else "",
                     f"{current_lr:.8e}",
                     f"{epoch_sec:.2f}",
                     f"{imgs_per_sec:.2f}",
@@ -349,11 +416,20 @@ def main(argv: list[str] | None = None) -> None:
     # Reload the best checkpoint and write final validation artifacts.
     best_ckpt = torch.load(best_ckpt_path, map_location=device, weights_only=False)
     model.load_state_dict(best_ckpt["state_dict"])
-    final_cm = _evaluate_model(
-        model, val_loader, device, len(label_list), use_amp, confusion_matrix
-    )
-    final_acc = accuracy(final_cm)
-    final_f1 = macro_f1(final_cm)
+    final_true, final_pred = _evaluate_predictions(model, val_loader, device, use_amp)
+    final_summary = compute_metrics_by_source(final_true, final_pred, val_sources, len(label_list))
+    final_cm = final_summary["cm_combined"]
+    final_acc = float(final_summary["combined"]["accuracy"])
+    final_f1 = float(final_summary["combined"]["macro_f1"])
+    final_by_source = {
+        src_name: {
+            "n": m["n"],
+            "n_classes_present": m["n_classes_present"],
+            "accuracy": round(float(m["accuracy"]), 4),
+            "macro_f1": round(float(m["macro_f1"]), 4),
+        }
+        for src_name, m in final_summary["by_source"].items()
+    }
     prec, rec, f1_per_cls, support = per_class_prf(final_cm)
 
     labels_payload = {str(idx): label_meta[lbl] for idx, lbl in enumerate(label_list)}
@@ -388,6 +464,7 @@ def main(argv: list[str] | None = None) -> None:
         "best_epoch": best_epoch,
         "best_val_accuracy": round(final_acc, 4),
         "best_val_macro_f1": round(final_f1, 4),
+        "best_val_by_source": final_by_source,
         "per_class": per_class_metrics,
         "stage2_baselines": stage2_baselines,
         "num_parameters": int(num_params),
@@ -419,6 +496,7 @@ def main(argv: list[str] | None = None) -> None:
         f"Best epoch {best_epoch}: val_accuracy={final_acc:.4f}, val_macro_f1={final_f1:.4f} "
         f"(total time {total_train_sec:.1f}s on {gpu_name})"
     )
+    print(f"Best epoch by source: {final_by_source}")
     if rf_acc is not None and rf_f1 is not None:
         print(
             f"Stage 2 Random Forest baseline: val_accuracy={rf_acc:.4f} "

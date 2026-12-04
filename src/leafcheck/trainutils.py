@@ -122,3 +122,74 @@ def stratified_subset(
     for cls_name in classes:
         subset.extend(shuffled[cls_name][: alloc[cls_name]])
     return subset
+
+
+def row_source(row: Mapping[str, str]) -> str:
+    """Return normalized row source ('plantvillage' default when 'source' column absent)."""
+    src = row.get("source", "")
+    return src.strip() if src and src.strip() else "plantvillage"
+
+
+def expand_plantdoc_train_rows(
+    rows: Sequence[Mapping[str, str]],
+    repeat: int = 1,
+) -> list[dict[str, str]]:
+    """Repeat PlantDoc train rows `repeat` times per epoch; keep other rows once."""
+    if repeat < 1:
+        raise ValueError(f"repeat must be >= 1 (got {repeat}).")
+
+    expanded: list[dict[str, str]] = []
+    for row in rows:
+        row_copy = dict(row)
+        copies = repeat if (row_copy.get("split") == "train" and row_source(row_copy) == "plantdoc") else 1
+        for _ in range(copies):
+            expanded.append(dict(row_copy))
+    return expanded
+
+
+def compute_metrics_by_source(
+    y_true: Sequence[int] | np.ndarray,
+    y_pred: Sequence[int] | np.ndarray,
+    sources: Sequence[str],
+    n_classes: int,
+) -> dict[str, Any]:
+    """Compute combined (all n_classes) and per-source (classes present) accuracy & macro-F1."""
+    from leafcheck.metrics import accuracy, confusion_matrix, macro_f1, per_class_prf
+
+    yt = np.asarray(y_true, dtype=np.int64)
+    yp = np.asarray(y_pred, dtype=np.int64)
+    if not (len(yt) == len(yp) == len(sources)):
+        raise ValueError(
+            f"Lengths must match: y_true={len(yt)}, y_pred={len(yp)}, sources={len(sources)}."
+        )
+
+    cm_all = confusion_matrix(yt, yp, n_classes)
+    _, _, _, support_all = per_class_prf(cm_all)
+    combined = {
+        "n": len(yt),
+        "n_classes_present": int((support_all > 0).sum()),
+        "accuracy": accuracy(cm_all),
+        "macro_f1": macro_f1(cm_all),
+    }
+
+    by_source: dict[str, dict[str, Any]] = {}
+    unique_sources = sorted({s.strip() or "plantvillage" for s in sources})
+    src_arr = np.asarray([s.strip() or "plantvillage" for s in sources])
+    for src_name in unique_sources:
+        mask = src_arr == src_name
+        cm_sub = confusion_matrix(yt[mask], yp[mask], n_classes)
+        _, _, f1_sub, support_sub = per_class_prf(cm_sub)
+        present = support_sub > 0
+        f1_present = float(f1_sub[present].mean()) if np.any(present) else 0.0
+        by_source[src_name] = {
+            "n": int(mask.sum()),
+            "n_classes_present": int(present.sum()),
+            "accuracy": accuracy(cm_sub),
+            "macro_f1": f1_present,
+        }
+
+    return {
+        "combined": combined,
+        "by_source": by_source,
+        "cm_combined": cm_all,
+    }

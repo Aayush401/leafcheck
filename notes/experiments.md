@@ -152,6 +152,14 @@
 - **Result:** All synthetic unit tests and `ruff check .` pass locally; Kaggle execution pending.
 - **Next step:** Run `prepare_plantdoc.py` and `make_manifest_v3.py` on Kaggle against the cloned `PlantDoc-Dataset` repo and execute v2 training under `docs/V2_PROTOCOL.md`.
 
+## 2026-12-04 — v3 manifest copied & v2 training/eval/decision scripts added
+
+- **Date:** 2026-12-04
+- **Goal:** Land the Kaggle-generated `manifests/splits_v3.csv` and reports, extend `scripts/train.py` for v2 training with per-source metrics, add ONNX `eval_val_by_source.py` and `decide_v2.py`, and verify with fast tests.
+- **Setup:** Copied `manifests/splits_v3.csv` (`56,883` rows: PlantVillage `54,305` unchanged vs `splits_v2.csv`; PlantDoc `2,578` split `train 2,062 / val 280 / test 222 / excluded 14`), `manifests/splits_v3_meta.json`, and `reports/v2/prepare_plantdoc_summary.json`; added `LICENSE.md` files (CC BY-SA 3.0 + attribution to PlantVillage and PlantDoc). Added `expand_plantdoc_train_rows` and `compute_metrics_by_source` in `src/leafcheck/trainutils.py`, `--plantdoc-repeat` / `--aug {basic,strong}` / `"excluded"` assertion / `models/labels.json` order assertion / per-source val logging in `scripts/train.py`, `scripts/eval_val_by_source.py`, `scripts/decide_v2.py`, and `tests/test_v2_training.py`.
+- **Result:** Pending `pytest` + `ruff check .` verification locally (no `torch` installed locally).
+- **Next step:** Run v2 training and `eval_val_by_source.py` + `decide_v2.py` on Kaggle and record the validation-only v1 vs v2 decision.
+
 
 
 
