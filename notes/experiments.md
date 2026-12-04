@@ -88,6 +88,15 @@
 - **Result:** `EfficientNet-B0` (`0.9962` / `0.9939`, `15.87 MB`, `17.247`/`18.903 ms`, `132.38 MB`), `MobileNetV3-Large` (`0.9966` / `0.9942`, `16.461 MB`, `8.073`/`9.243 ms`, `125.75 MB`), `MobileNetV3-Small` (`0.9963` / `0.9944`, `6.17 MB`, `2.791`/`3.187 ms`, `94.75 MB`); ONNX parity `1.0000` (`max_abs_diff` `8.58e-6`, `4.77e-6`, `2.10e-5`). Pre-registered rule selected `MobileNetV3-Small` (`seed=42`, saved to `models/leafcheck_mnv3s_s42.onnx` + `models/labels.json`). Phase B (seeds `43`, `44`) skipped for now.
 - **Next step:** Lock in Stage 5 test-set evaluation on the selected `MobileNetV3-Small` (`seed=42`) model, and later measure real constrained-CPU latency in Stage 10 (`docker --cpus=0.1 --memory=512m` and Render).
 
+## 2026-12-04 — Stage 5 test evaluation tooling & protocol
+
+- **Date:** 2026-12-04
+- **Goal:** Build one-shot held-out test evaluation, plotting, and error contact-sheet scripts with strict lock enforcement and pre-registered protocol (`docs/EVAL_PROTOCOL.md`).
+- **Setup:** Added `--splits` to `scripts/extract_images.py`, implemented pure NumPy/stdlib `src/leafcheck/evalutils.py` (`softmax`, `wilson_interval`, `group_bootstrap`, `ece`, `threshold_table`, `top_confusions`, `sha256_file`, `check_eval_lock`), `scripts/eval_test.py` (lock-checked single evaluation of `split == "test"` on `models/leafcheck_mnv3s_s42.onnx`), `scripts/plot_eval.py`, `scripts/error_sheet.py`, and `tests/test_evalutils.py`. Ignored `reports/stage5/errors_sheet.png` in `.gitignore`.
+- **Result:** All Stage 5 unit tests and Ruff checks pass locally without `torch` or running `test` evaluation yet; ready to run `extract_images.py --splits test`, `eval_test.py`, `plot_eval.py`, and `error_sheet.py` on Kaggle.
+- **Next step:** Run Stage 5 scripts on Kaggle once, inspect `test_metrics.json`, `test_top_confusions.csv`, and plots, and archive Stage 5 reports.
+
+
 
 
 

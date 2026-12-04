@@ -24,6 +24,7 @@ models/*.onnx
 *.ckpt
 *.zip
 /runs/
+reports/stage5/errors_sheet.png
 
 # Credentials
 kaggle.json

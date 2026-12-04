@@ -32,6 +32,12 @@ def parse_args(argv: list[str] | None = None) -> argparse.Namespace:
         default=DEFAULT_SHA,
         help=f"Pinned Hugging Face dataset commit SHA (default: {DEFAULT_SHA}).",
     )
+    parser.add_argument(
+        "--splits",
+        nargs="+",
+        default=["all"],
+        help="Optional split(s) to extract (e.g. --splits test, or 'all'). Default: all.",
+    )
     return parser.parse_args(argv)
 
 
@@ -47,9 +53,10 @@ def main(argv: list[str] | None = None) -> None:
 
     from leafcheck.trainutils import load_manifest
 
-    rows = load_manifest(args.manifest)
+    splits_filter = None if "all" in args.splits else args.splits
+    rows = load_manifest(args.manifest, splits=splits_filter)
     if not rows:
-        raise RuntimeError(f"Manifest {args.manifest} is empty.")
+        raise RuntimeError(f"No rows matched splits={args.splits!r} in {args.manifest}.")
 
     manifest_paths = [row["path"] for row in rows]
     zip_path = Path(
