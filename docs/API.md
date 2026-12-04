@@ -6,7 +6,7 @@ Start the server using the app factory (model loads once at startup, never at im
 
 ```powershell
 .\.venv\Scripts\Activate.ps1
-uvicorn --app-dir src --factory leafcheck.api:create_app --port 8000
+uvicorn --factory leafcheck.api:create_app --port 8000
 ```
 
 ## Environment Settings

@@ -1,3 +1,4 @@
+# run pip install -e . --no-deps after creating the venv
 -r requirements.txt
 pytest
 httpx
