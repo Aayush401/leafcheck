@@ -21,3 +21,10 @@
 - **Lab photos with plain backgrounds:** Images were captured in controlled laboratory settings against uniform gray/black/white surfaces rather than natural foliage backgrounds.
 - **Same leaf photographed several times:** Multiple photos of the same physical leaf exist in the dataset, so splitting randomly by image (instead of grouping by `leaf_id`) causes data leakage.
 - **Not representative of field conditions:** Lighting, camera angles, occlusions, mixed symptoms, and outdoor clutter differ substantially from real-world agricultural photos.
+
+## v2 data sources (checked 4 Dec 2026)
+
+- **PlantDoc** (Singh et al., CoDS-COMAD 2020; `github.com/pratikkayal/PlantDoc-Dataset`): License CC BY 4.0 as stated in the authors' GitHub repository; internet-scraped images, 2,598 images, 13 species, 27 classes; images cropped from the same original photo may appear several times (leakage risk, will be grouped). The copyright of the underlying internet photos was not verified by me.
+- **Plant Leaves** (Chouhan, Kaul, Singh, Jain, Mendeley Data 2019, `doi 10.17632/hb74ynkjcn.1`): Licence box on the Mendeley page, read by me on 4 Dec 2026: CC BY 4.0; 12 species, healthy vs diseased only; captured in a closed environment.
+- **Rejected:** PlantSeg and PlantWild (CC BY-NC-ND 4.0: non-commercial, no derivatives); LeafNet (no license stated on its data portal; assembled from various studies).
+- **Combined weights:** Released under CC BY-SA 3.0 (PlantVillage share-alike), with attribution to all three sources; this is information, not legal advice.
