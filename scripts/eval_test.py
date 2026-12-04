@@ -1,4 +1,4 @@
-"""Run frozen ONNX evaluation once on the held-out test split (Stage 5)."""
+"""Run frozen ONNX evaluation once on the held-out test split (Stage 5 & v2)."""
 
 # SAFETY: This is the ONLY script that reads split == "test".
 # The test set is evaluated once and the model must not be changed because of the result.
@@ -25,20 +25,50 @@ PREPROCESSING_DESC = (
 def parse_args(argv: list[str] | None = None) -> argparse.Namespace:
     """Parse command-line arguments."""
     parser = argparse.ArgumentParser(
-        description="Evaluate frozen ONNX model on split=='test' once and write Stage 5 reports."
+        description="Evaluate frozen ONNX model on split=='test' once and write reports."
     )
     parser.add_argument("--model", default="models/leafcheck_mnv3s_s42.onnx")
     parser.add_argument("--labels", default="models/labels.json")
     parser.add_argument("--manifest", default="manifests/splits_v2.csv")
+    parser.add_argument(
+        "--sources",
+        nargs="+",
+        default=["all"],
+        help="Source filter ('all' or one/more source names such as 'plantvillage' 'plantdoc').",
+    )
     parser.add_argument("--img-dir", default="data/plantvillage")
     parser.add_argument("--nearcsv", default="reports/stage2/near_dup_flagged.csv")
     parser.add_argument("--out", default="reports/stage5")
     parser.add_argument(
+        "--lock",
+        default=str(LOCK_FILE_PATH),
+        help="Lock JSON path checked before running and written on completion.",
+    )
+    parser.add_argument(
+        "--tag",
+        default="",
+        help="Optional run tag recorded in metrics JSON and lock file (e.g. 'v2' or 'v1_plantdoc').",
+    )
+    parser.add_argument(
         "--force",
         action="store_true",
-        help="Allow re-evaluation even if reports/stage5/test_eval_lock.json already exists.",
+        help="Allow re-evaluation even if the lock file already exists.",
     )
     return parser.parse_args(argv)
+
+
+def _normalize_sources_filter(raw_sources: list[str] | str) -> set[str] | None:
+    """Normalize --sources CLI values into a set of source names, or None for all."""
+    tokens: list[str] = []
+    items = [raw_sources] if isinstance(raw_sources, str) else list(raw_sources)
+    for item in items:
+        for part in item.split(","):
+            cleaned = part.strip().lower()
+            if cleaned:
+                tokens.append(cleaned)
+    if not tokens or "all" in tokens:
+        return None
+    return set(tokens)
 
 
 def _subset_metrics(
@@ -80,20 +110,17 @@ def main(argv: list[str] | None = None) -> None:
 
     from leafcheck.evalutils import (
         check_eval_lock,
-        ece,
-        group_bootstrap,
+        compute_source_eval_report,
         sha256_file,
         softmax,
-        threshold_table,
-        top_confusions,
-        wilson_interval,
     )
-    from leafcheck.metrics import accuracy, confusion_matrix, macro_f1, per_class_prf
+    from leafcheck.metrics import accuracy, confusion_matrix, per_class_prf
     from leafcheck.preprocess import preprocess_pil
-    from leafcheck.trainutils import load_manifest
+    from leafcheck.trainutils import load_manifest, row_source
 
+    lock_path = Path(args.lock)
     # Stop immediately if already evaluated unless --force is given.
-    check_eval_lock(LOCK_FILE_PATH, force=args.force)
+    check_eval_lock(lock_path, force=args.force)
 
     import numpy as np
     import onnxruntime as ort
@@ -104,11 +131,21 @@ def main(argv: list[str] | None = None) -> None:
     label_to_idx = {lbl: idx for idx, lbl in enumerate(label_list)}
     n_classes = len(label_list)
 
-    # SAFETY: read ONLY split == "test" rows here.
-    test_rows = load_manifest(args.manifest, splits="test")
-    assert all(r["split"] == "test" for r in test_rows)
+    # SAFETY: read ONLY split == "test" rows here (never excluded).
+    all_test_rows = load_manifest(args.manifest, splits="test")
+    assert all(r["split"] == "test" for r in all_test_rows)
+    assert all(r["split"] != "excluded" for r in all_test_rows)
+
+    source_filter = _normalize_sources_filter(args.sources)
+    if source_filter is None:
+        test_rows = all_test_rows
+    else:
+        test_rows = [r for r in all_test_rows if row_source(r).lower() in source_filter]
+
     if not test_rows:
-        raise RuntimeError(f"No rows with split == 'test' found in {args.manifest}.")
+        raise RuntimeError(
+            f"No rows with split == 'test' matching sources={args.sources} in {args.manifest}."
+        )
 
     flagged_paths: set[str] = set()
     near_path = Path(args.nearcsv)
@@ -129,12 +166,14 @@ def main(argv: list[str] | None = None) -> None:
     y_pred_list: list[int] = []
     conf_list: list[float] = []
     groups_list: list[str] = []
+    sources_list: list[str] = []
     group_types: list[str] = []
     class_confs: list[str] = []
     flagged_flags: list[bool] = []
 
     for row in test_rows:
         rel_path = row["path"]
+        src_name = row_source(row)
         img_path = img_dir.joinpath(*PurePosixPath(rel_path).parts)
         with Image.open(img_path) as img:
             inp = preprocess_pil(img)[None, ...]
@@ -152,6 +191,7 @@ def main(argv: list[str] | None = None) -> None:
 
         record = {
             "path": rel_path,
+            "source": src_name,
             "true_label": true_label,
             "pred_label": pred_label,
             "confidence": round(conf, 6),
@@ -169,6 +209,7 @@ def main(argv: list[str] | None = None) -> None:
         y_pred_list.append(pred_idx)
         conf_list.append(conf)
         groups_list.append(row["group_id"])
+        sources_list.append(src_name)
         group_types.append(row["group_type"])
         class_confs.append(row["class_confidence"])
         flagged_flags.append(is_flagged)
@@ -176,78 +217,16 @@ def main(argv: list[str] | None = None) -> None:
     y_true = np.asarray(y_true_list, dtype=np.int64)
     y_pred = np.asarray(y_pred_list, dtype=np.int64)
     confs = np.asarray(conf_list, dtype=np.float64)
-    correct = y_true == y_pred
-
-    cm = confusion_matrix(y_true, y_pred, n_classes)
-    overall_acc = accuracy(cm)
-    overall_macro_f1 = macro_f1(cm)
-    prec, rec, f1_arr, support = per_class_prf(cm)
-    total_support = int(support.sum())
-    weighted_f1 = float(np.sum(f1_arr * support) / total_support) if total_support > 0 else 0.0
-
-    boot_cis = group_bootstrap(
-        y_true, y_pred, groups_list, n_boot=1000, seed=42, n_classes=n_classes
-    )
-
-    gtype_arr = np.asarray(group_types)
-    cconf_arr = np.asarray(class_confs)
-    flagged_arr = np.asarray(flagged_flags, dtype=bool)
-
-    subsets = {
-        "leafmap_only": _subset_metrics(
-            y_true, y_pred, gtype_arr == "leafmap", n_classes,
-            confusion_matrix, per_class_prf, accuracy,
-        ),
-        "proxy_only": _subset_metrics(
-            y_true, y_pred, gtype_arr == "proxy", n_classes,
-            confusion_matrix, per_class_prf, accuracy,
-        ),
-        "excluding_near_dup_flagged": _subset_metrics(
-            y_true, y_pred, ~flagged_arr, n_classes,
-            confusion_matrix, per_class_prf, accuracy,
-        ),
-        "excluding_low_confidence": _subset_metrics(
-            y_true, y_pred, cconf_arr != "low", n_classes,
-            confusion_matrix, per_class_prf, accuracy,
-        ),
-        "low_confidence_only": _subset_metrics(
-            y_true, y_pred, cconf_arr == "low", n_classes,
-            confusion_matrix, per_class_prf, accuracy,
-        ),
-    }
-
-    conf_by_label = {r["label"]: r["class_confidence"] for r in test_rows}
-    per_class_metrics: dict[str, dict[str, Any]] = {}
-    for idx, lbl in enumerate(label_list):
-        sup = int(support[idx])
-        tp = int(cm[idx, idx])
-        lo, hi = wilson_interval(tp, sup, z=1.96)
-        per_class_metrics[lbl] = {
-            "precision": round(float(prec[idx]), 6),
-            "recall": round(float(rec[idx]), 6),
-            "f1": round(float(f1_arr[idx]), 6),
-            "support": sup,
-            "recall_wilson_95ci": [round(lo, 6), round(hi, 6)],
-            "class_confidence": conf_by_label[lbl],
-        }
-
-    ece_val = ece(confs, correct, bins=10)
-    mean_conf_correct = float(confs[correct].mean()) if correct.any() else 0.0
-    mean_conf_incorrect = float(confs[~correct].mean()) if (~correct).any() else 0.0
-    thr_rows = threshold_table(confs, correct, THRESHOLDS)
-
-    top_15 = top_confusions(cm, label_list, k=15)
-
-    eval_date = datetime.now(UTC).isoformat()
-    model_sha = sha256_file(args.model)
-    labels_sha = sha256_file(args.labels)
-    manifest_sha = sha256_file(args.manifest)
+    src_arr = np.asarray(sources_list)
+    unique_sources = sorted(set(sources_list))
+    is_multi_source = len(unique_sources) > 1
 
     out_dir = Path(args.out)
     out_dir.mkdir(parents=True, exist_ok=True)
 
     pred_fields = [
         "path",
+        "source",
         "true_label",
         "pred_label",
         "confidence",
@@ -267,46 +246,59 @@ def main(argv: list[str] | None = None) -> None:
         writer.writeheader()
         writer.writerows(errors)
 
-    with (out_dir / "test_confusion.csv").open("w", newline="", encoding="utf-8") as f:
-        writer = csv.writer(f)
-        writer.writerow(["true_label", *label_list])
-        for row_idx, lbl in enumerate(label_list):
-            writer.writerow([lbl, *cm[row_idx].tolist()])
-
-    with (out_dir / "test_top_confusions.csv").open("w", newline="", encoding="utf-8") as f:
-        writer = csv.DictWriter(
-            f, fieldnames=["true_class", "predicted_class", "count", "share_of_true"]
+    by_source_reports: dict[str, dict[str, Any]] = {}
+    for src_name in unique_sources:
+        mask = src_arr == src_name
+        idx_list = np.flatnonzero(mask).tolist()
+        src_groups = [groups_list[i] for i in idx_list]
+        src_cconf = [class_confs[i] for i in idx_list]
+        report = compute_source_eval_report(
+            y_true=y_true[mask],
+            y_pred=y_pred[mask],
+            confs=confs[mask],
+            groups=src_groups,
+            class_confidences=src_cconf,
+            label_list=label_list,
+            thresholds=THRESHOLDS,
+            n_boot=1000,
+            seed=42,
+            present_classes_only=(src_name != "plantvillage" or is_multi_source),
         )
-        writer.writeheader()
-        writer.writerows(top_15)
+        cm_src = report.pop("cm")
+        by_source_reports[src_name] = report
 
-    metrics_payload = {
-        "overall": {
-            "n": len(test_rows),
-            "errors": len(errors),
-            "accuracy": round(overall_acc, 6),
-            "macro_f1": round(overall_macro_f1, 6),
-            "weighted_f1": round(weighted_f1, 6),
-            "group_bootstrap_95ci": {
-                "n_boot": 1000,
-                "seed": 42,
-                "accuracy": [round(x, 6) for x in boot_cis["accuracy_ci"]],
-                "macro_f1": [round(x, 6) for x in boot_cis["macro_f1_ci"]],
-            },
-        },
-        "subsets": subsets,
-        "per_class": per_class_metrics,
-        "calibration": {
-            "ece": round(ece_val, 6),
-            "bins": 10,
-            "mean_conf_correct": round(mean_conf_correct, 6),
-            "mean_conf_incorrect": round(mean_conf_incorrect, 6),
-            "threshold_table": thr_rows,
-            "note": (
-                "Training used label smoothing 0.1, which caps typical predicted "
-                "confidence below 1.0."
-            ),
-        },
+        cm_file = (
+            out_dir / f"test_confusion_{src_name}.csv"
+            if is_multi_source
+            else out_dir / "test_confusion.csv"
+        )
+        with cm_file.open("w", newline="", encoding="utf-8") as f:
+            writer = csv.writer(f)
+            writer.writerow(["true_label", *label_list])
+            for row_idx, lbl in enumerate(label_list):
+                writer.writerow([lbl, *cm_src[row_idx].tolist()])
+
+        conf_file = (
+            out_dir / f"test_top_confusions_{src_name}.csv"
+            if is_multi_source
+            else out_dir / "test_top_confusions.csv"
+        )
+        with conf_file.open("w", newline="", encoding="utf-8") as f:
+            writer = csv.DictWriter(
+                f, fieldnames=["true_class", "predicted_class", "count", "share_of_true"]
+            )
+            writer.writeheader()
+            writer.writerows(report["top_confusions"])
+
+    eval_date = datetime.now(UTC).isoformat()
+    model_sha = sha256_file(args.model)
+    labels_sha = sha256_file(args.labels)
+    manifest_sha = sha256_file(args.manifest)
+
+    metrics_payload: dict[str, Any] = {
+        "tag": args.tag or None,
+        "sources_evaluated": unique_sources,
+        "by_source": by_source_reports,
         "provenance": {
             "model_path": args.model,
             "model_sha256": model_sha,
@@ -320,67 +312,106 @@ def main(argv: list[str] | None = None) -> None:
             "preprocessing": PREPROCESSING_DESC,
         },
     }
+
+    if not is_multi_source:
+        only_src = unique_sources[0]
+        single_rep = by_source_reports[only_src]
+        gtype_arr = np.asarray(group_types)
+        cconf_arr = np.asarray(class_confs)
+        flagged_arr = np.asarray(flagged_flags, dtype=bool)
+        metrics_payload["overall"] = {
+            "n": single_rep["n"],
+            "errors": single_rep["errors"],
+            "num_classes_present": single_rep["num_classes_present"],
+            "accuracy": single_rep["accuracy"],
+            "macro_f1": single_rep["macro_f1"],
+            "weighted_f1": single_rep["weighted_f1"],
+            "group_bootstrap_95ci": single_rep["group_bootstrap_95ci"],
+        }
+        metrics_payload["per_class"] = single_rep["per_class"]
+        metrics_payload["calibration"] = single_rep["calibration"]
+        if only_src == "plantvillage":
+            metrics_payload["subsets"] = {
+                "leafmap_only": _subset_metrics(
+                    y_true, y_pred, gtype_arr == "leafmap", n_classes,
+                    confusion_matrix, per_class_prf, accuracy,
+                ),
+                "proxy_only": _subset_metrics(
+                    y_true, y_pred, gtype_arr == "proxy", n_classes,
+                    confusion_matrix, per_class_prf, accuracy,
+                ),
+                "excluding_near_dup_flagged": _subset_metrics(
+                    y_true, y_pred, ~flagged_arr, n_classes,
+                    confusion_matrix, per_class_prf, accuracy,
+                ),
+                "excluding_low_confidence": _subset_metrics(
+                    y_true, y_pred, cconf_arr != "low", n_classes,
+                    confusion_matrix, per_class_prf, accuracy,
+                ),
+                "low_confidence_only": _subset_metrics(
+                    y_true, y_pred, cconf_arr == "low", n_classes,
+                    confusion_matrix, per_class_prf, accuracy,
+                ),
+            }
+    else:
+        metrics_payload["note"] = (
+            "Per-source reporting only; no pooled headline across sources per EVAL_PROTOCOL_V2.md."
+        )
+
     (out_dir / "test_metrics.json").write_text(
         json.dumps(metrics_payload, indent=2) + "\n", encoding="utf-8"
     )
 
     lock_payload = {
         "date": eval_date,
+        "tag": args.tag or None,
         "model": args.model,
         "model_sha256": model_sha,
+        "manifest": args.manifest,
         "manifest_sha256": manifest_sha,
+        "sources": unique_sources,
         "n_rows": len(test_rows),
         "forced": bool(args.force),
     }
     lock_text = json.dumps(lock_payload, indent=2) + "\n"
-    LOCK_FILE_PATH.parent.mkdir(parents=True, exist_ok=True)
-    LOCK_FILE_PATH.write_text(lock_text, encoding="utf-8")
-    out_lock = out_dir / LOCK_FILE_PATH.name
-    if out_lock.resolve() != LOCK_FILE_PATH.resolve():
-        out_lock.write_text(lock_text, encoding="utf-8")
+    lock_path.parent.mkdir(parents=True, exist_ok=True)
+    lock_path.write_text(lock_text, encoding="utf-8")
+    if lock_path.resolve() == LOCK_FILE_PATH.resolve():
+        out_lock = out_dir / lock_path.name
+        if out_lock.resolve() != lock_path.resolve():
+            out_lock.write_text(lock_text, encoding="utf-8")
 
-    # Plain-English summary
-    acc_ci = boot_cis["accuracy_ci"]
-    f1_ci = boot_cis["macro_f1_ci"]
-    print("=== Stage 5 Test Evaluation Summary ===")
-    print(
-        f"Overall (n={len(test_rows)}, errors={len(errors)}): "
-        f"accuracy={overall_acc:.4f} (95% CI [{acc_ci[0]:.4f}, {acc_ci[1]:.4f}]) | "
-        f"macro_f1={overall_macro_f1:.4f} (95% CI [{f1_ci[0]:.4f}, {f1_ci[1]:.4f}]) | "
-        f"weighted_f1={weighted_f1:.4f}"
-    )
-    print("\nSubsets:")
-    for sname, sstats in subsets.items():
+    # Plain-English summary (reported strictly per source when multiple sources exist)
+    print("=== Test Evaluation Summary ===")
+    for src_name, rep in by_source_reports.items():
+        acc_ci = rep["group_bootstrap_95ci"]["accuracy"]
+        f1_ci = rep["group_bootstrap_95ci"]["macro_f1"]
         print(
-            f"  {sname}: n={sstats['n']} (classes={sstats['num_classes_present']}) | "
-            f"acc={sstats['accuracy']:.4f} | macro_f1={sstats['macro_f1']:.4f}"
+            f"\n[{src_name}] (n={rep['n']}, classes={rep['num_classes_present']}, "
+            f"errors={rep['errors']}): "
+            f"accuracy={rep['accuracy']:.4f} (95% CI [{acc_ci[0]:.4f}, {acc_ci[1]:.4f}]) | "
+            f"macro_f1={rep['macro_f1']:.4f} (95% CI [{f1_ci[0]:.4f}, {f1_ci[1]:.4f}]) | "
+            f"weighted_f1={rep['weighted_f1']:.4f}"
         )
-
-    worst_5 = sorted(
-        ((lbl, m["f1"], m["support"]) for lbl, m in per_class_metrics.items()),
-        key=lambda item: (item[1], item[0]),
-    )[:5]
-    print(f"\nWorst 5 classes by F1: {worst_5}")
-
-    print(
-        f"\nCalibration: ECE={ece_val:.4f} | "
-        f"mean_conf(correct)={mean_conf_correct:.4f} | "
-        f"mean_conf(incorrect)={mean_conf_incorrect:.4f}"
-    )
-    print("  Note: training used label smoothing 0.1, capping typical confidence below 1.0.")
-    for tr in thr_rows:
+        cal = rep["calibration"]
         print(
-            f"  thr>={tr['threshold']:.1f}: coverage={100 * tr['coverage']:.2f}% "
-            f"({tr['accepted']}/{tr['total']}), acc={tr['accuracy']:.4f}"
+            f"  Calibration: ECE={cal['ece']:.4f} | "
+            f"mean_conf(correct)={cal['mean_conf_correct']:.4f} | "
+            f"mean_conf(incorrect)={cal['mean_conf_incorrect']:.4f}"
         )
+        worst_5 = sorted(
+            ((lbl, m["recall"], m["support"]) for lbl, m in rep["per_class"].items()),
+            key=lambda item: (item[1], item[0]),
+        )[:5]
+        print(f"  Worst 5 classes by recall: {worst_5}")
+        print("  Top confusions:")
+        for item in rep["top_confusions"][:5]:
+            print(
+                f"    {item['true_class']} -> {item['predicted_class']}: "
+                f"{item['count']} ({100 * float(item['share_of_true']):.2f}%)"
+            )
 
-    print("\nTop 10 confusions:")
-    for item in top_15[:10]:
-        print(
-            f"  {item['true_class']} -> {item['predicted_class']}: "
-            f"{item['count']} ({100 * float(item['share_of_true']):.2f}%)"
-        )
-    print(f"\nWrote Stage 5 reports to {out_dir} and lock file to {LOCK_FILE_PATH}")
+    print(f"\nWrote reports to {out_dir} and lock file to {lock_path}")
 
 
 if __name__ == "__main__":

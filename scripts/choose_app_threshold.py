@@ -20,10 +20,14 @@ RULE_NOTE = (
 def parse_args(argv: list[str] | None = None) -> argparse.Namespace:
     """Parse command-line arguments."""
     parser = argparse.ArgumentParser(
-        description="Select app_threshold from Stage 6 validation coverage and OOD acceptance."
+        description="Select app_threshold from validation coverage and OOD acceptance."
     )
     parser.add_argument("--results", default="reports/stage6/robustness_results.json")
-    parser.add_argument("--val-table", default="reports/stage6/val_threshold_table.csv")
+    parser.add_argument(
+        "--val-table",
+        default=None,
+        help="Optional val_threshold_table.csv path; defaults to sibling CSV next to --results.",
+    )
     parser.add_argument("--out", default="reports/stage6/app_threshold.json")
     return parser.parse_args(argv)
 
@@ -43,13 +47,27 @@ def select_app_threshold(
     return None
 
 
+def _load_val_rows(results: dict[str, Any], results_path: Path, val_table_arg: str | None) -> dict[float, dict[str, Any]]:
+    """Load validation threshold rows from explicit CSV, sibling CSV, or embedded table."""
+    csv_path = Path(val_table_arg) if val_table_arg is not None else (results_path.parent / "val_threshold_table.csv")
+    if csv_path.is_file():
+        with csv_path.open("r", encoding="utf-8", newline="") as f:
+            return {round(float(r["threshold"]), 2): r for r in csv.DictReader(f)}
+    if val_table_arg is not None:
+        raise FileNotFoundError(f"Validation threshold table not found: {csv_path}")
+    embedded = results.get("threshold_selection", {}).get("table", [])
+    if not embedded:
+        raise RuntimeError(f"No validation threshold table found near {results_path}.")
+    return {round(float(r["threshold"]), 2): r for r in embedded}
+
+
 def main(argv: list[str] | None = None) -> None:
-    """Read Stage 6 reports, apply the second threshold rule, and write app_threshold.json."""
+    """Read Stage 6/v2 reports, apply the second threshold rule, and write app_threshold JSON."""
     args = parse_args(argv)
 
-    results = json.loads(Path(args.results).read_text(encoding="utf-8"))
-    with Path(args.val_table).open("r", encoding="utf-8", newline="") as f:
-        val_rows = {round(float(r["threshold"]), 2): r for r in csv.DictReader(f)}
+    results_path = Path(args.results)
+    results = json.loads(results_path.read_text(encoding="utf-8"))
+    val_rows = _load_val_rows(results, results_path, args.val_table)
 
     ood_sets = results.get("ood_sets", [])
     if not ood_sets:

@@ -11,6 +11,7 @@ import pytest
 
 from leafcheck.evalutils import (
     check_eval_lock,
+    compute_source_eval_report,
     ece,
     group_bootstrap,
     sha256_file,
@@ -126,3 +127,30 @@ def test_check_eval_lock_prevents_rerun_without_force(tmp_path: Path) -> None:
         check_eval_lock(lock_file, force=False)
 
     check_eval_lock(lock_file, force=True)
+
+
+def test_compute_source_eval_report_present_classes_only() -> None:
+    """compute_source_eval_report computes macro-F1 & bootstrap CIs over present classes only."""
+    # 4 total classes; only classes 0 and 1 appear in this synthetic source.
+    y_true = [0, 0, 1, 1]
+    y_pred = [0, 0, 1, 1]
+    confs = [0.95, 0.92, 0.90, 0.88]
+    groups = ["g1", "g2", "g3", "g4"]
+    report = compute_source_eval_report(
+        y_true=y_true,
+        y_pred=y_pred,
+        confs=confs,
+        groups=groups,
+        class_confidences=["normal"] * 4,
+        label_list=["C0", "C1", "C2", "C3"],
+        n_boot=100,
+        seed=42,
+        present_classes_only=True,
+    )
+    assert report["n"] == 4
+    assert report["num_classes_present"] == 2
+    assert report["accuracy"] == pytest.approx(1.0)
+    assert report["macro_f1"] == pytest.approx(1.0)
+    assert report["group_bootstrap_95ci"]["macro_f1"] == [1.0, 1.0]
+    assert set(report["per_class"]) == {"C0", "C1"}
+    assert "recall_wilson_95ci" in report["per_class"]["C0"]

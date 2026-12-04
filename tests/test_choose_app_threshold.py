@@ -48,3 +48,33 @@ def test_select_app_threshold_boundary_ties() -> None:
         {"threshold": 0.70, "ood_overall_accept": 0.30, "val_coverage": 0.90},
     ]
     assert mod.select_app_threshold(candidates) == pytest.approx(0.70)
+
+
+def test_choose_app_threshold_cli_with_custom_results_and_out(tmp_path: Path) -> None:
+    """Passing --results and --out picks sibling val_threshold_table.csv and writes output."""
+    import json
+
+    mod = _load_choose_app_threshold()
+    res_path = tmp_path / "robustness_results.json"
+    val_csv = tmp_path / "val_threshold_table.csv"
+    out_path = tmp_path / "app_threshold_v2.json"
+
+    res_path.write_text(
+        json.dumps(
+            {
+                "ood_sets": [
+                    {"name": "noise", "n": 100, "accept_rates": {"0.50": 0.60, "0.70": 0.20}},
+                    {"name": "solid", "n": 100, "accept_rates": {"0.50": 0.50, "0.70": 0.10}},
+                ]
+            }
+        ),
+        encoding="utf-8",
+    )
+    val_csv.write_text(
+        "threshold,coverage,accepted_accuracy\n0.50,0.99,0.985\n0.70,0.94,0.996\n",
+        encoding="utf-8",
+    )
+
+    mod.main(["--results", str(res_path), "--out", str(out_path)])
+    payload = json.loads(out_path.read_text(encoding="utf-8"))
+    assert payload["app_threshold"] == pytest.approx(0.70)

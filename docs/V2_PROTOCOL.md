@@ -34,3 +34,24 @@ All deployment decisions use **validation metrics only**:
 - **Label mapping assumptions:** Generic PlantDoc folder names required taxonomy assumptions (`Bell_pepper leaf spot` -> `Pepper,_bell___Bacterial_spot`, and `Corn leaf blight` -> `Corn_(maize)___Northern_Leaf_Blight`).
 - **Fixed 38-class output:** Mapping 28 PlantDoc folders into the existing 38 classes improves real-photo robustness without adding any new crop species beyond the 14.
 - **Aspect ratio:** Both training preparation and inference squash images to square (`256x256` -> `224x224`) without aspect-preserving padding/cropping.
+
+## Decision (4 Dec 2026)
+
+Validation results (`n`: PlantVillage `8,190`, PlantDoc `280`, combined `8,470`):
+
+- **v1 (`models/leafcheck_mnv3s_s42.onnx`):** PlantVillage accuracy `0.9962`, macro-F1 `0.9943`; PlantDoc accuracy `0.1286`, macro-F1 `0.1123`; combined accuracy `0.9675`, macro-F1 `0.9535`.
+- **v2 (`models/leafcheck_v2_mnv3s_s42.onnx`):** PlantVillage accuracy `0.9871`, macro-F1 `0.9807`; PlantDoc accuracy `0.5893`, macro-F1 `0.5589`; combined accuracy `0.9739`, macro-F1 `0.9620`.
+- **v2 ONNX deployment benchmark:** size `6.17 MB`, 1-thread median latency `2.38 ms`, peak memory `95.3 MB`, parity argmax agreement `1.0000`.
+
+Pre-registered rule check (evaluated **by hand**; `scripts/decide_v2.py` hit a path error on Kaggle):
+
+- **Part 1 — PASSED:** PlantDoc validation accuracy gain `+0.4607` (`0.5893` vs `0.1286`) vs required `+0.05`.
+- **Part 2 — FAILED:** PlantVillage validation macro-F1 `0.9807 < 0.9894` (missed the floor by `0.0087`).
+- **Formal rule outcome:** `v1`.
+
+**Documented Deviation:** On 4 Dec 2026, after observing these validation numbers, the maintainer decided to deploy **v2** anyway because v1 reaches only `12.86%` accuracy on field-style photos while v2 trades about `1.4` points of lab macro-F1 for a much better field-style result. This is a documented deviation from the pre-registered rule, **not** a pass. `v1` stays in the repository as fallback (`models/leafcheck_mnv3s_s42.onnx`).
+
+**Caveats:**
+- PlantDoc validation has only `280` images (wide confidence intervals).
+- PlantDoc validation was also used to select v2's best epoch.
+- Evaluated on one seed (`42`) and one v2 recipe only.

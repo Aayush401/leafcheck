@@ -1,0 +1,2 @@
+run,model,seed,batch_size,onnx_mb,exporter,max_abs_diff,mean_abs_diff,argmax_agree,latency_median_ms,latency_p95_ms,rss_mb,vm_rss_mb,rss_baseline_mb,cpu_model,ort_version
+mobilenetv3_small_100.lamb_in1k__s42,mobilenetv3_small_100.lamb_in1k,42,1,6.17,default,1.358986e-05,1.277009e-06,1.0,2.382,2.648,95.3,95.3,64.89,Intel(R) Xeon(R) CPU @ 2.00GHz,1.32.0

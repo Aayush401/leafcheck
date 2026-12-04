@@ -30,7 +30,11 @@ def parse_args(argv: list[str] | None = None) -> argparse.Namespace:
     parser.add_argument("--manifest", default="manifests/splits_v2.csv")
     parser.add_argument("--img-dir", default="data/plantvillage")
     parser.add_argument("--out", default="reports/stage6")
-    parser.add_argument("--test-pred", default="reports/stage5/test_predictions.csv")
+    parser.add_argument(
+        "--test-pred",
+        default=None,
+        help="Optional test_predictions.csv for read-only threshold summary; skipped if omitted.",
+    )
     return parser.parse_args(argv)
 
 
@@ -60,7 +64,7 @@ def main(argv: list[str] | None = None) -> None:
     import onnxruntime as ort
     from PIL import Image
 
-    from leafcheck.metrics import accuracy, confusion_matrix, macro_f1, per_class_prf
+    from leafcheck.metrics import accuracy, confusion_matrix, per_class_prf
     from leafcheck.perturb import (
         brightness,
         center_crop,
@@ -78,7 +82,7 @@ def main(argv: list[str] | None = None) -> None:
         to_grayscale,
     )
     from leafcheck.robust import accept_rate, accepted_accuracy, choose_threshold
-    from leafcheck.trainutils import load_manifest
+    from leafcheck.trainutils import compute_metrics_by_source, load_manifest, row_source
 
     opts = ort.SessionOptions()
     opts.intra_op_num_threads = 4
@@ -93,9 +97,10 @@ def main(argv: list[str] | None = None) -> None:
     label_to_idx = {lbl: idx for idx, lbl in enumerate(label_list)}
     n_classes = len(label_list)
 
-    # SAFETY: load ONLY split == "val" rows; never open split == "test" images.
+    # SAFETY: load ONLY split == "val" rows; never open split == "test" or "excluded" images.
     val_rows = load_manifest(args.manifest, splits="val")
     assert all(r["split"] == "val" for r in val_rows)
+    assert all(r["split"] not in ("test", "excluded") for r in val_rows)
     if not val_rows:
         raise RuntimeError(f"No validation rows found in {args.manifest}.")
 
@@ -105,6 +110,7 @@ def main(argv: list[str] | None = None) -> None:
     val_preds = np.empty(len(val_rows), dtype=np.int64)
     val_trues = np.empty(len(val_rows), dtype=np.int64)
     val_confs = np.empty(len(val_rows), dtype=np.float64)
+    val_sources = [row_source(r) for r in val_rows]
 
     for idx, row in enumerate(val_rows):
         img_path = img_dir.joinpath(*PurePosixPath(row["path"]).parts)
@@ -115,9 +121,9 @@ def main(argv: list[str] | None = None) -> None:
         val_confs[idx] = conf
 
     val_correct = val_preds == val_trues
-    val_clean_cm = confusion_matrix(val_trues, val_preds, n_classes)
-    val_clean_acc = accuracy(val_clean_cm)
-    val_clean_f1 = macro_f1(val_clean_cm)
+    val_source_summary = compute_metrics_by_source(val_trues, val_preds, val_sources, n_classes)
+    val_clean_acc = float(val_source_summary["combined"]["accuracy"])
+    val_clean_f1 = float(val_source_summary["combined"]["macro_f1"])
 
     # 3b. Fixed deterministic subset (every 4th val row) across 12 perturbation conditions.
     subset_rows = val_rows[::4]
@@ -235,33 +241,35 @@ def main(argv: list[str] | None = None) -> None:
         writer.writeheader()
         writer.writerows(threshold_rows)
 
-    # 3e. Read-only test summary from saved Stage 5 predictions (NO test image access).
-    with Path(args.test_pred).open("r", encoding="utf-8", newline="") as f:
-        test_pred_rows = list(csv.DictReader(f))
-    if not test_pred_rows:
-        raise RuntimeError(f"No rows found in {args.test_pred}.")
+    # 3e. Optional read-only test summary from saved Stage 5 predictions (NO test image access).
+    test_summary: dict[str, Any] | None = None
+    if args.test_pred:
+        with Path(args.test_pred).open("r", encoding="utf-8", newline="") as f:
+            test_pred_rows = list(csv.DictReader(f))
+        if not test_pred_rows:
+            raise RuntimeError(f"No rows found in {args.test_pred}.")
 
-    test_confs = np.asarray([float(r["confidence"]) for r in test_pred_rows], dtype=np.float64)
-    test_correct = np.asarray(
-        [r["true_label"] == r["pred_label"] for r in test_pred_rows], dtype=bool
-    )
+        test_confs = np.asarray([float(r["confidence"]) for r in test_pred_rows], dtype=np.float64)
+        test_correct = np.asarray(
+            [r["true_label"] == r["pred_label"] for r in test_pred_rows], dtype=bool
+        )
 
-    def _eval_at_tau(tau: float) -> dict[str, Any]:
-        acc = accepted_accuracy(test_confs, test_correct, tau)
-        return {
-            "threshold": tau,
-            "coverage": round(accept_rate(test_confs, tau), 6),
-            "accepted_accuracy": round(acc, 6) if acc is not None else None,
+        def _eval_at_tau(tau: float) -> dict[str, Any]:
+            acc = accepted_accuracy(test_confs, test_correct, tau)
+            return {
+                "threshold": tau,
+                "coverage": round(accept_rate(test_confs, tau), 6),
+                "accepted_accuracy": round(acc, 6) if acc is not None else None,
+            }
+
+        test_summary = {
+            "n": len(test_pred_rows),
+            "at_0.5": _eval_at_tau(0.5),
+            "at_0.7": _eval_at_tau(0.7),
+            "at_chosen_threshold": (
+                _eval_at_tau(chosen_threshold) if chosen_threshold is not None else None
+            ),
         }
-
-    test_summary = {
-        "n": len(test_pred_rows),
-        "at_0.5": _eval_at_tau(0.5),
-        "at_0.7": _eval_at_tau(0.7),
-        "at_chosen_threshold": (
-            _eval_at_tau(chosen_threshold) if chosen_threshold is not None else None
-        ),
-    }
 
     ood_at_chosen: dict[str, Any] | None = None
     if chosen_threshold is not None:
@@ -332,11 +340,21 @@ def main(argv: list[str] | None = None) -> None:
 
     payload = {
         "model": args.model,
+        "manifest": args.manifest,
         "val_clean_full": {
             "n": len(val_rows),
             "accuracy": round(val_clean_acc, 6),
             "macro_f1": round(val_clean_f1, 6),
             "mean_confidence": round(float(val_confs.mean()), 6),
+        },
+        "val_clean_by_source": {
+            src_name: {
+                "n": m["n"],
+                "n_classes_present": m["n_classes_present"],
+                "accuracy": round(float(m["accuracy"]), 6),
+                "macro_f1": round(float(m["macro_f1"]), 6),
+            }
+            for src_name, m in val_source_summary["by_source"].items()
         },
         "perturbations_val_subset": perturbation_results,
         "ood_sets": ood_results,
@@ -393,15 +411,18 @@ def main(argv: list[str] | None = None) -> None:
     else:
         print("\nChosen threshold: None (no grid threshold achieved accepted val acc >= 0.995).")
 
-    print("\nRead-only Stage 5 test numbers:")
-    for key in ("at_chosen_threshold", "at_0.5", "at_0.7"):
-        ts = test_summary[key]
-        if ts is None:
-            continue
-        print(
-            f"  thr={ts['threshold']:.2f}: coverage={100 * ts['coverage']:.2f}%, "
-            f"accepted_acc={ts['accepted_accuracy']}"
-        )
+    if test_summary is not None:
+        print("\nRead-only Stage 5 test numbers:")
+        for key in ("at_chosen_threshold", "at_0.5", "at_0.7"):
+            ts = test_summary[key]
+            if ts is None:
+                continue
+            print(
+                f"  thr={ts['threshold']:.2f}: coverage={100 * ts['coverage']:.2f}%, "
+                f"accepted_acc={ts['accepted_accuracy']}"
+            )
+    else:
+        print("\nRead-only test summary skipped (--test-pred not provided).")
 
     print(f"\nWrote {thr_csv}, {res_csv}, and {res_json}")
 

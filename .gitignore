@@ -24,6 +24,7 @@ plantdoc/
 *.onnx
 models/*.onnx
 !models/leafcheck_mnv3s_s42.onnx
+!models/leafcheck_v2_mnv3s_s42.onnx
 !models/labels.json
 *.pt
 *.pth
