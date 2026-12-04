@@ -1,0 +1,4 @@
+run,model,seed,batch_size,onnx_mb,exporter,max_abs_diff,mean_abs_diff,argmax_agree,latency_median_ms,latency_p95_ms,rss_mb,vm_rss_mb,rss_baseline_mb,cpu_model,ort_version
+efficientnet_b0.ra_in1k__s42,efficientnet_b0.ra_in1k,42,1,15.873,default,8.583069e-06,4.784754e-07,1.0,17.247,18.903,132.38,132.38,64.29,Intel(R) Xeon(R) CPU @ 2.00GHz,1.32.0
+mobilenetv3_large_100.ra_in1k__s42,mobilenetv3_large_100.ra_in1k,42,1,16.461,default,4.768372e-06,6.804992e-07,1.0,8.073,9.243,125.75,121.83,64.29,Intel(R) Xeon(R) CPU @ 2.00GHz,1.32.0
+mobilenetv3_small_100.lamb_in1k__s42,mobilenetv3_small_100.lamb_in1k,42,1,6.17,default,2.095103e-05,1.071385e-06,1.0,2.791,3.187,94.75,94.75,64.29,Intel(R) Xeon(R) CPU @ 2.00GHz,1.32.0

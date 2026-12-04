@@ -87,5 +87,24 @@ All hyperparameters below are initial first-guess choices and have **not** been 
 - **Invalid first memory & size numbers (fixed):** The first memory and ONNX size numbers were **INVALID** (`ru_maxrss` inherited from the parent process, showing `819.8 MB` baseline and `1939.8` / `2525.2 MB` for models; weights were written into external `.onnx.data` files instead of one file) and have been fixed (`VmHWM`/`VmRSS` from `/proc/self/status` in a fresh subprocess, and single-file self-contained fixed-batch-1 ONNX export). The selection rule found no model in Phase A only because of the invalid memory number.
 - **Takeaway:** With one seed, all three models are indistinguishable on validation accuracy/macro-F1.
 
+## Stage 4 result (4 Dec 2026), 1 seed
+
+| Model | Val Acc | Val Macro-F1 | ONNX (MB) | Latency median / p95 (ms, 1 thread) | Peak memory VmHWM (MB) |
+| --- | --- | --- | --- | --- | --- |
+| `efficientnet_b0.ra_in1k` | `0.9962` | `0.9939` | `15.87` | `17.247`, `18.903` | `132.38` |
+| `mobilenetv3_large_100.ra_in1k` | `0.9966` | `0.9942` | `16.461` | `8.073`, `9.243` | `125.75` |
+| `mobilenetv3_small_100.lamb_in1k` | `0.9963` | `0.9944` | `6.17` | `2.791`, `3.187` | `94.75` |
+
+- **Baseline process (`numpy`, `PIL`, `onnxruntime` only):** `64.3 MB` VmHWM.
+- **ONNX parity:** `argmax` agreement `1.0000`, with max absolute logit differences `8.58e-6`, `4.77e-6`, and `2.10e-5`.
+- **Selection:** The pre-registered rule selected `MobileNetV3-Small`; deployed checkpoint = seed `42` (`models/leafcheck_mnv3s_s42.onnx`).
+- **Limits:**
+  - One seed only (`42`); all three models are indistinguishable on accuracy.
+  - Phase B (seeds `43` and `44`) was skipped for now and may be added later.
+  - Latency was measured on a Kaggle Xeon `2.0 GHz` with `1` thread and does **not** predict Render's `0.1 CPU` (will measure with `docker --cpus=0.1 --memory=512m` and on Render).
+  - Latency varied about `20%` between two runs.
+  - The first Phase A memory and size numbers were invalid and were fixed.
+
+
 
 

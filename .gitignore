@@ -15,12 +15,15 @@ data/
 audit/
 image_audit.csv
 *.npz
+*.onnx
 models/*.onnx
+!models/leafcheck_mnv3s_s42.onnx
+!models/labels.json
 *.pt
 *.pth
 *.ckpt
 *.zip
-runs/
+/runs/
 
 # Credentials
 kaggle.json

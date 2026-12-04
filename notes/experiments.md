@@ -80,6 +80,15 @@
 - **Result:** Initial `ru_maxrss` (`819.8 MB` base; `1939.8`/`2525.2 MB` models) and split `.onnx.data` sizes were invalid (causing the selection rule to reject all models). Fixed `bench_onnx.py` to export fixed batch-1 single-file ONNX (`load_external_data=True` -> `save_as_external_data=False`, unlink `.onnx.data`) and read `VmHWM`/`VmRSS` from `/proc/self/status` in a fresh subprocess.
 - **Next step:** Re-run `bench_onnx.py` and `summarize_sweep.py` on Kaggle (and multi-seed sweep) to get valid `onnx_mb` and `VmHWM` memory measurements for model selection.
 
+## 2026-12-04 — Stage 4 final selection (MobileNetV3-Small, seed 42)
+
+- **Date:** 2026-12-04
+- **Goal:** Re-run ONNX single-file export and `VmHWM` memory benchmarks for the 1-seed Stage 4 sweep and apply the pre-registered selection rule.
+- **Setup:** Ran `bench_onnx.py` and `summarize_sweep.py` on Kaggle (`Xeon 2.0 GHz`, `onnxruntime 1.32.0`, 1 thread; baseline process `64.3 MB` VmHWM).
+- **Result:** `EfficientNet-B0` (`0.9962` / `0.9939`, `15.87 MB`, `17.247`/`18.903 ms`, `132.38 MB`), `MobileNetV3-Large` (`0.9966` / `0.9942`, `16.461 MB`, `8.073`/`9.243 ms`, `125.75 MB`), `MobileNetV3-Small` (`0.9963` / `0.9944`, `6.17 MB`, `2.791`/`3.187 ms`, `94.75 MB`); ONNX parity `1.0000` (`max_abs_diff` `8.58e-6`, `4.77e-6`, `2.10e-5`). Pre-registered rule selected `MobileNetV3-Small` (`seed=42`, saved to `models/leafcheck_mnv3s_s42.onnx` + `models/labels.json`). Phase B (seeds `43`, `44`) skipped for now.
+- **Next step:** Lock in Stage 5 test-set evaluation on the selected `MobileNetV3-Small` (`seed=42`) model, and later measure real constrained-CPU latency in Stage 10 (`docker --cpus=0.1 --memory=512m` and Render).
+
+
 
 
 

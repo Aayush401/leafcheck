@@ -1,0 +1,4 @@
+model,seed,best_epoch,val_accuracy,val_macro_f1,params,train_seconds
+efficientnet_b0.ra_in1k,42,8,0.9962,0.9939,4056226,1237.44
+mobilenetv3_large_100.ra_in1k,42,7,0.9966,0.9942,4250710,1117.9
+mobilenetv3_small_100.lamb_in1k,42,7,0.9963,0.9944,1556806,1135.36
